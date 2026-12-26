@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F0E3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Homestead">
+<title>Homestead</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Homestead design tokens ---------- */
+  :root, [data-theme="light"] {
+    --bg: #F7F0E3; --surface: #FFF9EF; --surface-2: #EDE5D5; --surface-3: #FFFCF6;
+    --text: #1B211E; --text-2: #596159; --brand: #203B2D;
+    --head-bg: #203B2D; --head-text: #FFF9EF; --border: #D8CEBA;
+    --btn: #203B2D; --btn-text: #FFF9EF; --btn2: #E4E2CC; --btn2-text: #203B2D;
+    --nav-sel: #DDE0CC; --accent: #DDA13E; --prairie: #526B4E; --terra: #B9663E; --sky: #668493;
+    --late: #9A4A26; --late-bg: #F3DFD2; --today-bg: #E3E6D3;
+    --shadow: 0 1px 2px rgba(32,59,45,.06), 0 6px 18px rgba(32,59,45,.07);
+    --logo-ink: #203B2D; --logo-front: #F7F0E3; --land-op: .55; --scrim: rgba(27,33,30,.38);
+    --r-control: 10px; --r-button: 14px; --r-card: 18px; --r-container: 22px;
+    --serif: "Lora", Georgia, "Times New Roman", serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #141C1B; --surface: #1B2422; --surface-2: #232E2A; --surface-3: #2A3530;
+    --text: #F4EFE4; --text-2: #B9C0B7; --brand: #294334;
+    --head-bg: #20362A; --head-text: #F7F0E3; --border: #3B4842;
+    --btn: #354A3A; --btn-text: #F7F0E3; --btn2: #2A3530; --btn2-text: #F4EFE4;
+    --nav-sel: #34493A; --accent: #E2AA4D; --prairie: #7F9C78; --terra: #CB7D55; --sky: #84A1AF;
+    --late: #E9A07C; --late-bg: #3A2A22; --today-bg: #2E3D31;
+    --shadow: none;
+    --logo-ink: #F7F0E3; --logo-front: #141C1B; --land-op: .38; --scrim: rgba(0,0,0,.55);
+    color-scheme: dark;
+  }
+  html { font-size: 16px; }
+  html.large { font-size: 18px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 1rem; line-height: 1.4;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; }
+  svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+  /* ---------- header ---------- */
+  body { padding-top: env(safe-area-inset-top); }
+  .signin { max-width: 420px; margin: 40px auto; text-align: center; }
+  .signin .emb { width: 120px; height: 60px; display: block; margin: 0 auto 6px; }
+  .signin input { font-size: 1.4rem; letter-spacing: 6px; text-align: center; width: 100%; }
+  .signin .btn { width: 100%; justify-content: center; margin-top: 10px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 6px;
+    max-width: 1080px; margin: 0 auto; position: relative; }
+  .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--logo-ink); }
+  .brand svg { width: 46px; height: 23px; }
+  .brand span { font-family: var(--serif); font-weight: 700; font-size: 1.45rem; letter-spacing: -.2px; color: var(--logo-ink); }
+  .top-actions { display: flex; gap: 8px; }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+    display: grid; place-items: center; cursor: pointer; color: var(--text); position: relative; }
+  .dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--surface); }
+  .sprig { position: absolute; right: 120px; top: 2px; width: 70px; height: 52px; opacity: .55; pointer-events: none; }
+  @media (max-width: 420px) { .sprig { display: none; } }
+
+  /* ---------- layout ---------- */
+  main { max-width: 1080px; margin: 0 auto; padding: 4px 16px 24px; }
+  .hello h1 { font-family: var(--serif); font-weight: 600; font-size: 1.35rem; margin: 6px 0 2px; }
+  .hello p { margin: 0 0 12px; color: var(--text-2); font-size: .95rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+  .full { grid-column: 1 / -1; }
+  /* To Do and Docs on Home: one at a time, full width; swipe or tap a tab to switch */
+  .slide-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .slide-tabs button { flex: 1; min-height: 40px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-3);
+    color: var(--text-2); font-weight: 600; cursor: pointer; }
+  .slide-tabs button[aria-selected="true"] { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+  .slider { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; margin-bottom: 6px; }
+  .slider::-webkit-scrollbar { display: none; }
+  .slider > .card { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; margin-top: 0; }
+  .card + .card.slide { margin-top: 0; }
+  .dots { display: flex; justify-content: center; gap: 8px; margin: 2px 0 12px; }
+  .dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+  .dots span.on { background: var(--text-2); }
+  .star-on { color: var(--accent); }
+  .star-on svg.i, [aria-pressed="true"] svg.i.star { fill: currentColor; }
+  @media (max-width: 369px) { .grid { grid-template-columns: 1fr; } }
+  .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
+  .page-head h1 { font-family: var(--serif); font-weight: 600; font-size: 1.55rem; margin: 0; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow);
+    overflow: hidden; display: flex; flex-direction: column; position: relative; min-width: 0; }
+  .card + .card { margin-top: 12px; }
+  .grid .card + .card { margin-top: 0; }
+  .card-head { background: var(--head-bg); color: var(--head-text); display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; min-height: 52px; border: 0; width: 100%; text-align: left; cursor: pointer; }
+  .card-head h2 { font-family: var(--serif); font-weight: 600; font-size: 1.15rem; margin: 0; flex: 1; min-width: 0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-head.plain { cursor: default; }
+  .card-body { padding: 4px 12px; flex: 1; position: relative; z-index: 1; }
+  .card-foot { padding: 6px 12px 12px; position: relative; z-index: 1; }
+  .empty { color: var(--text-2); font-size: .92rem; padding: 14px 2px; }
+
+  /* ---------- buttons ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px;
+    border-radius: var(--r-button); border: 0; background: var(--btn); color: var(--btn-text); font-weight: 600; cursor: pointer;
+    text-decoration: none; font-size: .95rem; }
+  .btn.soft { background: var(--btn2); color: var(--btn2-text); }
+  .btn.line { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn.danger { background: transparent; color: var(--late); border: 1px solid var(--border); }
+  .btn.wide { width: 100%; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn svg.i { width: 19px; height: 19px; }
+
+  /* ---------- rows ---------- */
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--border); min-height: 48px; cursor: pointer; }
+  .row:first-child { border-top: 0; }
+  .row .main { flex: 1; min-width: 0; }
+  .row .name { font-size: .98rem; overflow-wrap: anywhere; }
+  .row .meta { font-size: .8rem; color: var(--text-2); margin-top: 1px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  /* compact rows on the home cards: left aligned, one line each, long text trails off */
+  .card.compact .row { text-align: left; }
+  .card.compact .row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; text-align: left; }
+  .card.compact .row .meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .card.compact .row .meta > * { margin-right: 8px; }
+  .row.done .name { text-decoration: line-through; color: var(--text-2); }
+  .box { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--text-2); background: transparent; flex: none; padding: 0;
+    display: grid; place-items: center; cursor: pointer; color: var(--btn-text); position: relative; }
+  .box::before { content: ""; position: absolute; inset: -9px; }
+  .box.on { background: var(--btn); border-color: var(--btn); }
+  .box svg.i { width: 16px; height: 16px; stroke-width: 3; }
+  .tag { font-size: .76rem; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; }
+  .tag.late { background: var(--late-bg); color: var(--late); font-weight: 600; }
+  .tag.today { background: var(--today-bg); color: var(--text); font-weight: 600; }
+  .fold { width: 30px; height: 26px; flex: none; }
+  .ficon { width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+  .ficon svg.i { width: 24px; height: 24px; }
+
+  /* ---------- schedule ---------- */
+  .event { display: flex; align-items: stretch; gap: 12px; padding: 9px 2px; border-top: 1px solid var(--border); cursor: pointer; }
+  .event:first-child { border-top: 0; }
+  .date { width: 46px; flex: none; text-align: center; border-right: 1px solid var(--border); padding-right: 10px; }
+  .date small { display: block; font-size: .76rem; font-weight: 600; color: var(--text-2); }
+  .date b { display: block; font-size: 1.55rem; font-weight: 700; line-height: 1.1; }
+  .ev-main { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: flex-start; padding-top: 3px; }
+  .ev-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; margin-top: 6px; }
+  .ev-dot.task { background: transparent; border: 2px solid var(--prairie); border-radius: 3px; }
+  .ev-title { font-size: 1rem; overflow-wrap: anywhere; }
+  .ev-time { font-size: .84rem; color: var(--text-2); }
+  .land { position: absolute; right: 0; bottom: 0; width: min(62%, 420px); height: auto; opacity: var(--land-op); pointer-events: none; z-index: 0;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%); mask-image: linear-gradient(to right, transparent 0%, #000 45%); }
+  @media (max-width: 380px) { .land { display: none; } }
+
+  /* ---------- people ---------- */
+  .av { border-radius: 50%; flex: none; display: inline-grid; place-items: center; color: #FFF9EF; font-weight: 600; object-fit: cover;
+    border: 2px solid var(--surface); }
+  .avs { display: flex; } .avs .av + .av { margin-left: -7px; }
+  .mention { font-weight: 600; color: var(--text); background: var(--today-bg); border-radius: 5px; padding: 0 3px; }
+
+  /* ---------- bottom navigation ---------- */
+  nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom); }
+  nav.bottom .in { display: flex; max-width: 680px; margin: 0 auto; }
+  nav.bottom button { flex: 1; background: none; border: 0; cursor: pointer; color: var(--text-2); padding: 8px 0 9px; display: flex;
+    flex-direction: column; align-items: center; gap: 2px; font-size: .8rem; font-weight: 500; position: relative; min-height: 58px; }
+  nav.bottom button.on { color: var(--text); font-weight: 700; }
+  nav.bottom button.on::after { content: ""; position: absolute; bottom: 4px; left: 22%; right: 22%; height: 3px; border-radius: 3px; background: var(--brand); }
+  [data-theme="dark"] nav.bottom button.on::after { background: #7FA586; }
+  @media (min-width: 1000px) {
+    body { padding-bottom: 0; padding-left: 210px; }
+    nav.bottom { top: 0; right: auto; width: 210px; border-top: 0; border-right: 1px solid var(--border); padding: 84px 12px 12px; }
+    nav.bottom .in { flex-direction: column; gap: 4px; }
+    nav.bottom button { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 14px; min-height: 48px;
+      font-size: .95rem; border-radius: var(--r-control); }
+    nav.bottom button.on { background: var(--nav-sel); }
+    nav.bottom button.on::after { display: none; }
+    .top { max-width: none; }
+  }
+
+  /* ---------- sheets, forms ---------- */
+  .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 20; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); color: var(--text);
+    border-radius: var(--r-container) var(--r-container) 0 0; max-height: 92vh; overflow-y: auto; max-width: 640px; margin: 0 auto;
+    padding: 8px 18px calc(22px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .22s ease;
+    border: 1px solid var(--border); border-bottom: 0; }
+  .sheet.open { transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--border); margin: 4px auto 10px; }
+  /* every sheet: a Close button at the top, and pull down to close */
+  .sheet-top { position: sticky; top: -8px; z-index: 3; display: flex; justify-content: center; align-items: center;
+    background: var(--surface); margin: -8px -18px 0; padding: 8px 12px 2px; min-height: 44px; touch-action: none; cursor: grab; }
+  .sheet-top .grab { margin: 0; }
+  .sheet-x { position: absolute; right: 8px; top: 4px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface-3); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .sheet-x svg.i { width: 20px; height: 20px; }
+  .sheet.dragging { transition: none; }
+  .sheet h3 { font-family: var(--serif); font-weight: 600; font-size: 1.3rem; margin: 4px 0 10px; }
+  label, .lbl { display: block; font-size: .85rem; font-weight: 600; color: var(--text-2); margin: 14px 0 6px; }
+  input[type=text], input[type=date], input[type=time], select, textarea {
+    width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-control); padding: 10px 12px;
+    background: var(--surface-3); color: var(--text); outline: none; }
+  textarea { min-height: 90px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .two { display: flex; gap: 10px; } .two > div { flex: 1; min-width: 0; }
+  .btns { display: flex; gap: 10px; margin-top: 18px; } .btns .btn { flex: 1; } .btns .btn.danger { flex: 0 0 auto; }
+  .note { font-size: .82rem; color: var(--text-2); margin-top: 10px; }
+  .who { display: flex; flex-wrap: wrap; gap: 8px; }
+  .who button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface-3);
+    border-radius: var(--r-control); padding: 4px 10px 4px 4px; cursor: pointer; min-height: 40px; }
+  .who button[aria-pressed="true"] { background: var(--btn); color: var(--btn-text); border-color: var(--btn); }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: var(--r-control); overflow: hidden; background: var(--surface-3); }
+  .seg button { flex: 1; border: 0; background: transparent; padding: 9px 6px; min-height: 44px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; gap: 6px; font-size: .92rem; color: var(--text); }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--btn); color: var(--btn-text); font-weight: 600; }
+  .seg svg.i { width: 18px; height: 18px; }
+  .set { padding: 12px 14px; border-top: 1px solid var(--border); }
+  .set:first-child { border-top: 0; }
+  .set .t { font-weight: 600; font-size: .98rem; }
+  .set .d { font-size: .84rem; color: var(--text-2); margin: 2px 0 10px; }
+  .switchrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .switchrow .d { margin-bottom: 0; }
+  .switch { width: 50px; height: 30px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); position: relative;
+    cursor: pointer; flex: none; padding: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text-2);
+    transition: left .15s; }
+  .switch[aria-checked="true"] { background: var(--btn); border-color: var(--btn); }
+  .switch[aria-checked="true"]::after { left: 23px; background: var(--btn-text); }
+  .menu-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 6px; border: 0; border-top: 1px solid var(--border);
+    background: none; cursor: pointer; text-align: left; font-size: 1rem; text-decoration: none; color: var(--text); min-height: 50px; }
+  .menu-item:first-of-type { border-top: 0; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .filters select { width: auto; min-width: 150px; flex: 1; }
+  .check-lbl { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; cursor: pointer; min-height: 44px; margin: 0; color: var(--text); font-weight: 500; }
+  .check-lbl input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .crumbs { font-size: .92rem; color: var(--text-2); margin: -4px 0 10px; }
+  .crumbs button { background: none; border: 0; padding: 0; color: var(--text); text-decoration: underline; cursor: pointer; }
+  .comments { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 6px; }
+  .comment { display: flex; gap: 10px; padding: 8px 0; }
+  .comment .by { font-size: .8rem; color: var(--text-2); }
+  .comment .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mwrap { position: relative; }
+  /* ---------- Homestead documents ---------- */
+  .doc-wrap { max-width: 780px; margin: 0 auto; }
+  .doc-top { display: flex; align-items: center; gap: 8px; margin: 8px 0 8px; }
+  .doc-top .sp { flex: 1; }
+  .btn.icon { padding: 10px; min-width: 44px; }
+  .btn[aria-pressed="true"] svg.i { fill: currentColor; }
+  .doc { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 20px 20px 24px; }
+  .doc-title { font-family: var(--serif); font-weight: 600; font-size: 1.7rem; line-height: 1.2; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .byline { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: .9rem; margin-bottom: 16px; }
+  .doc-body { line-height: 1.55; overflow-wrap: anywhere; }
+  .doc-body h2 { font-family: var(--serif); font-weight: 600; font-size: 1.25rem; margin: 18px 0 6px; }
+  .doc-body h3 { font-weight: 600; font-size: 1.05rem; margin: 14px 0 4px; }
+  .doc-body p { margin: 0 0 10px; }
+  .doc-body ul, .doc-body ol { padding-left: 1.4em; margin: 6px 0 10px; }
+  .doc-body table { border-collapse: collapse; margin: 12px 0; display: block; overflow-x: auto; max-width: 100%; }
+  .doc-body th, .doc-body td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; min-width: 70px; }
+  .doc-body th { background: var(--surface-2); font-weight: 600; }
+  .doc-body a { color: var(--text); text-decoration: underline; }
+  .doc-body blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--border); color: var(--text-2); }
+  .banner { padding: 18px; text-align: center; margin-bottom: 14px; }
+  .banner p { margin: 0 0 14px; }
+  .banner .btn { width: 100%; } .banner .btn + .btn { margin-top: 10px; }
+  .notify { text-align: left; }
+  .notify h2 { font-family: var(--serif); font-weight: 600; font-size: 1.15rem; margin: 0 0 8px; }
+  .notify label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+  .notify input[type=radio] { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); flex: none; }
+  .notify .who { margin: 4px 0 6px 30px; }
+  .doc-title-in { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; border: 0; border-bottom: 1px solid var(--border); border-radius: 0;
+    background: transparent; color: var(--text); width: 100%; padding: 8px 0; margin-bottom: 8px; }
+  .toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0; background: var(--surface);
+    border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+  .toolbar button { min-width: 40px; min-height: 40px; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surface-3);
+    color: var(--text); font-weight: 600; cursor: pointer; padding: 0 10px; }
+  .editor { min-height: 45vh; outline: none; padding: 4px 2px; }
+  .editor:empty::before { content: attr(data-ph); color: var(--text-2); }
+  .rx { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; position: relative; }
+  .rx button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-3); color: var(--text); cursor: pointer; font-size: .9rem; }
+  .rx button.mine { background: var(--today-bg); border-color: var(--accent); }
+  .rx button.add svg.i { width: 18px; height: 18px; }
+  .rxpick { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .rx .rxpick button { font-size: 1.25rem; border: 0; background: none; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+  .follow { margin-top: 14px; font-size: .88rem; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .follow .btn { min-height: 34px; padding: 4px 12px; font-size: .85rem; }
+  .mpop { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--surface-3); border: 1px solid var(--border);
+    border-radius: var(--r-control); box-shadow: 0 10px 28px rgba(0,0,0,.18); margin-top: 4px; overflow: hidden; }
+  .mpop div { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; min-height: 44px; }
+  .mpop div.sel { background: var(--nav-sel); }
+  .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: var(--r-control); font-size: .92rem; display: none; max-width: 90vw; }
+  .loading { text-align: center; padding: 70px 20px; color: var(--text-2); }
+  .loading svg { width: 92px; height: 46px; color: var(--logo-ink); display: block; margin: 0 auto 12px; }
+</style>
+</head>
+<body>
+<!-- Shared artwork, drawn once and reused everywhere. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="emblem" viewBox="0 0 100 50">
+      <circle cx="66" cy="18.5" r="18" fill="#DDA13E"/>
+      <path d="M43.5 12.5 L23 30 H26.3 V39.6 H73.5 V32.2 H77 L65.5 24 V14 H58.5 V20.4 Z" fill="var(--logo-ink)" stroke="var(--logo-front)" stroke-width="1" stroke-linejoin="round"/>
+      <path d="M43.8 17.6 L30.8 28.2 V38.8 H56.5 V26.8 Z" fill="var(--logo-front)"/>
+      <rect x="38.6" y="26.8" width="4.4" height="4.4" rx=".5" fill="var(--logo-ink)"/>
+      <rect x="44.3" y="26.8" width="4.4" height="4.4" rx=".5" fill="var(--logo-ink)"/>
+      <rect x="38.6" y="32.4" width="4.4" height="4.4" rx=".5" fill="var(--logo-ink)"/>
+      <rect x="44.3" y="32.4" width="4.4" height="4.4" rx=".5" fill="var(--logo-ink)"/>
+      <path d="M1 46.6 C24 40.3 66 37.6 98.5 47.2 C67 40.6 25 41.8 1 46.6 Z" fill="var(--logo-ink)"/>
+    </symbol>
+    <symbol id="landscape" viewBox="0 0 420 170">
+      <path d="M0 170 V128 C60 104 120 112 170 120 C230 96 300 86 420 104 V170 Z" fill="var(--prairie)" opacity=".45"/>
+      <path d="M40 92 C70 80 96 84 112 90 M300 44 C320 36 350 38 366 46" stroke="var(--text-2)" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
+      <g fill="var(--brand)" opacity=".75">
+        <path d="M318 132 L338 70 L358 132 Z"/><path d="M324 104 L338 56 L352 104 Z"/>
+        <path d="M356 136 L380 60 L404 136 Z"/><path d="M364 100 L380 46 L396 100 Z"/>
+        <path d="M282 136 L296 96 L310 136 Z"/>
+        <path d="M396 140 L412 92 L428 140 Z"/>
+      </g>
+      <path d="M0 170 V150 C90 134 210 132 420 146 V170 Z" fill="var(--prairie)" opacity=".7"/>
+      <g stroke="var(--terra)" stroke-width="4" stroke-linecap="round" opacity=".55">
+        <path d="M230 160 V132 M270 158 V128 M310 156 V126 M350 155 V124 M390 154 V122"/>
+        <path d="M226 140 L394 130 M226 151 L394 142"/>
+      </g>
+    </symbol>
+    <symbol id="sprig" viewBox="0 0 70 52">
+      <path d="M4 48 C24 34 42 22 66 6" stroke="var(--prairie)" stroke-width="2" fill="none"/>
+      <g fill="var(--prairie)"><ellipse cx="20" cy="34" rx="8" ry="3.4" transform="rotate(-50 20 34)"/><ellipse cx="30" cy="38" rx="8" ry="3.4" transform="rotate(20 30 38)"/>
+      <ellipse cx="34" cy="22" rx="8" ry="3.4" transform="rotate(-55 34 22)"/><ellipse cx="45" cy="26" rx="8" ry="3.4" transform="rotate(15 45 26)"/>
+      <ellipse cx="50" cy="12" rx="7" ry="3" transform="rotate(-60 50 12)"/><ellipse cx="59" cy="15" rx="7" ry="3" transform="rotate(10 59 15)"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#" onclick="go('home');return false" aria-label="Homestead home">
+    <svg aria-hidden="true"><use href="#emblem"/></svg><span>Homestead</span>
+  </a>
+  <svg class="sprig" aria-hidden="true"><use href="#sprig"/></svg>
+  <div class="top-actions">
+    <button class="round" id="bell" aria-label="Notifications"><span id="bellIcon"></span><span class="dot" id="bellDot" style="display:none"></span></button>
+    <button class="round" id="more" aria-label="More options"><span id="moreIcon"></span></button>
+  </div>
+</header>
+<main id="view"><div class="loading"><svg aria-hidden="true"><use href="#emblem"/></svg>Opening Homestead...</div></main>
+<nav class="bottom" aria-label="Main"><div class="in" id="nav"></div></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- icons (Lucide shapes) ---------- */
+var IC = {
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  tasks: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>',
+  circleCheck: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  folderPlus: '<path d="M12 10v6M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  family: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8M16 17H8M10 9H8"/>',
+  sheet: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  external: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+  back: '<path d="m15 18-6-6 6-6"/>',
+  star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'
+};
+function ic(n, label) { return '<svg class="i" viewBox="0 0 24 24"' + (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true"') + '>' + IC[n] + '</svg>'; }
+var FOLDER_COLORS = ['--prairie', '--accent', '--sky', '--terra'];
+var AV_COLORS = ['#526B4E', '#B9663E', '#668493', '#B8862F', '#203B2D', '#8A6A4F', '#6F7F4E', '#7B5C78'];
+
+/* ---------- state ---------- */
+var S = { tab: 'home', boot: null, prefs: null, filter: { who: null, list: 'all' }, files: null, folderId: '' };
+
+/* ---------- theme and text size, applied before anything draws ---------- */
+function localPrefs() { try { return JSON.parse(localStorage.getItem('homestead-prefs') || '{}'); } catch (e) { return {}; } }
+function applyLook(p) {
+  p = p || {};
+  var t = p.theme || 'system';
+  var dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.classList.toggle('large', p.textSize === 'large');
+  try { var tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || (dark ? '#141C1B' : '#F7F0E3')); } catch (e) {}
+  try { localStorage.setItem('homestead-prefs', JSON.stringify({ theme: t, textSize: p.textSize || 'standard' })); } catch (e) {}
+}
+applyLook(localPrefs());
+if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', function () { applyLook(S.prefs || localPrefs()); }); }
+
+/* ---------- server calls ---------- */
+var HS = { api: "https://script.google.com/macros/s/AKfycbzScYDrK1vGmx5t3AvRLYtyGhnj7hXIhqo74VewiEFFPl-9fdkbeGnk-qrsmXYY9tMq5Q/exec", login: "https://script.google.com/macros/s/AKfycbz9vZk6g_b8F7pF2GUNjVrb5HFOPjq3-0Mk6hzvx8xwHLLOAo_yOq1uV4ibRsL_xRMZ8A/exec", site: "https://bluestemsystems.github.io/homestead/" };
+function hsKey() { try { return localStorage.getItem('homestead-key') || ''; } catch (e) { return ''; } }
+function hsSetKey(k) { try { if (k) localStorage.setItem('homestead-key', k); else localStorage.removeItem('homestead-key'); } catch (e) {} }
+(function () { // a key handed back by the sign-in page
+  var m = /[#&]k=([^&]+)/.exec(location.hash || '');
+  if (m) { hsSetKey(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search); }
+})();
+function post_(body) {
+  return fetch(HS.api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    .then(function (r) { return r.json(); }, function () { throw new Error('Homestead can\'t reach Google right now. Check your connection and try again.'); });
+}
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (!hsKey()) { showSignIn(); return Promise.reject(new Error('Please sign in.')); }
+  return post_({ fn: fn, args: args, k: hsKey() }).then(function (r) {
+    if (r.signIn) { hsSetKey(''); showSignIn(); throw new Error(r.error || 'Please sign in again.'); }
+    if (!r.ok) throw new Error(r.error || 'Something went wrong. Try again.');
+    return r.result;
+  });
+}
+function showSignIn(msg) {
+  var loginUrl = HS.login + '?homesteadLogin=1&r=' + encodeURIComponent(HS.site);
+  $('view').innerHTML = '<section class="card signin"><div class="card-body">' +
+    '<svg class="emb" aria-hidden="true"><use href="#emblem"/></svg><h1 style="margin:4px 0 6px">Welcome to Homestead</h1>' +
+    '<div class="note" style="margin-bottom:14px">Sign in with the Google account your family uses for Homestead.</div>' +
+    '<a class="btn" id="hsGoogle" href="' + esc(loginUrl) + '">Sign in with Google</a>' +
+    '<div class="note" style="margin:22px 0 8px">Added Homestead to your home screen? The sign-in page shows a 6-digit code. Type it here.</div>' +
+    '<input id="hsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">' +
+    '<button class="btn line" id="hsCodeGo">Use code</button>' +
+    (msg ? '<div class="note" role="alert" style="margin-top:10px">' + esc(msg) + '</div>' : '') +
+    '</div></section>';
+  $('hsCodeGo').onclick = function () {
+    var c = String($('hsCode').value || '').replace(/\D/g, '');
+    if (c.length !== 6) { toast('The code has 6 numbers.'); return; }
+    post_({ fn: 'redeemCode', args: [c] }).then(function (r) {
+      if (!r.ok || !r.result || !r.result.k) { showSignIn('That code didn\'t work. Codes last 10 minutes and work once. Try signing in again.'); return; }
+      hsSetKey(r.result.k); load();
+    }).catch(function (e) { showSignIn(e.message); });
+  };
+}
+function signOutHere() { hsSetKey(''); S.boot = null; showSignIn(); }
+function fail(e) { toast((e && e.message) ? e.message.replace(/^(Exception|Error): /, '') : 'Something went wrong. Try again.'); }
+
+/* ---------- helpers ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 3000); }
+function person(email) {
+  var list = S.boot ? S.boot.people : [];
+  for (var i = 0; i < list.length; i++) if (list[i].email === email) return Object.assign({ idx: i }, list[i]);
+  return { email: email, name: String(email || '?').split('@')[0], photo: '', idx: 0 };
+}
+function firstName(email) { return person(email).name; }
+function av(email, size) {
+  size = size || 28; var p = person(email);
+  var init = '<span class="av" title="' + esc(p.name) + '" aria-label="' + esc(p.name) + '" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * .42) + 'px;background:' + AV_COLORS[p.idx % AV_COLORS.length] + '">' + esc(String(p.name).charAt(0).toUpperCase()) + '</span>';
+  if (!p.photo) return init;
+  return '<img class="av" referrerpolicy="no-referrer" src="' + esc(p.photo) + '" alt="' + esc(p.name) + '" style="width:' + size + 'px;height:' + size + 'px" onerror="this.outerHTML=this.getAttribute(\'data-fb\')" data-fb="' + esc(init) + '">';
+}
+function avs(list, size) { return '<span class="avs">' + (list || []).map(function (e) { return av(e, size || 24); }).join('') + '</span>'; }
+function rich(text) {
+  return esc(text).replace(/@([A-Za-z0-9]+)/g, function (m, h) {
+    var p = (S.boot.people || []).filter(function (x) { return x.handle === h.toLowerCase() || String(x.name).toLowerCase() === h.toLowerCase(); })[0];
+    return p ? '<span class="mention">@' + esc(p.name) + '</span>' : (h.toLowerCase() === 'everyone' ? '<span class="mention">@everyone</span>' : m);
+  }).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+function d2(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+function addDays(s, n) { var d = d2(s); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function prettyDay(s) {
+  var t = S.boot.today;
+  if (s === t) return 'Today'; if (s === addDays(t, 1)) return 'Tomorrow'; if (s === addDays(t, -1)) return 'Yesterday';
+  return d2(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function prettyTime(t) {
+  if (!t) return '';
+  if (S.prefs && S.prefs.clock === '24') return t;
+  var h = +t.slice(0, 2), m = t.slice(3);
+  return ((h % 12) || 12) + ':' + m + (h < 12 ? ' AM' : ' PM');
+}
+function dueTag(t) {
+  if (!t.due) return '';
+  var late = !t.done && t.due < S.boot.today, today = !t.done && t.due === S.boot.today;
+  return '<span class="tag' + (late ? ' late' : today ? ' today' : '') + '">' + (late ? 'Overdue · ' : '') + esc(prettyDay(t.due)) + (t.time ? ' ' + esc(prettyTime(t.time)) : '') + '</span>';
+}
+function sortTodos(a, b) {
+  if (a.done !== b.done) return a.done ? 1 : -1;
+  var ad = a.due || '9999', bd = b.due || '9999';
+  if (ad !== bd) return ad < bd ? -1 : 1;
+  return (a.time || '99') < (b.time || '99') ? -1 : 1;
+}
+function openTodos() { return S.boot.todos.filter(function (t) { return !t.done; }); }
+function todoById(id) { return S.boot.todos.filter(function (t) { return t.id === id; })[0]; }
+function eventById(id) { return S.boot.events.filter(function (e) { return e.id === id; })[0]; }
+function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+function fileIcon(x) {
+  if (x.isFolder) return '<svg class="fold" viewBox="0 0 30 26" aria-hidden="true"><path d="M2 5a3 3 0 0 1 3-3h7l3 3h10a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3z" fill="var(' + FOLDER_COLORS[hash(x.id) % 4] + ')"/></svg>';
+  var m = x.mimeType || '';
+  if (x.isPage) return '<span class="ficon" style="color:var(--accent)">' + ic('pen') + '</span>';
+  if (m.indexOf('document') >= 0) return '<span class="ficon" style="color:var(--sky)">' + ic('doc') + '</span>';
+  if (m.indexOf('spreadsheet') >= 0) return '<span class="ficon" style="color:var(--prairie)">' + ic('sheet') + '</span>';
+  return '<span class="ficon" style="color:var(--terra)">' + ic('file') + '</span>';
+}
+function fileMeta(x) {
+  if (x.isFolder) return x.count === 1 ? '1 item' : (x.count || 0) + ' items';
+  if (x.isPage) return (x.status === 'draft' ? 'Draft · ' : (x.author ? 'By ' + firstName(x.author) + ' · ' : '')) + (x.modified ? 'Updated ' + x.modified : '');
+  return x.modified ? 'Updated ' + x.modified : '';
+}
+function openItem(x) { if (x.isFolder) return; if (x.isPage) return openPage(x.id); fileSheet(x); }
+
+/* ---------- navigation ---------- */
+var NAV = [['home', 'Home', 'home'], ['tasks', 'Tasks', 'tasks'], ['files', 'Docs', 'folder'], ['family', 'Family', 'family']];
+$('nav').innerHTML = NAV.map(function (t) { return '<button data-tab="' + t[0] + '">' + ic(t[2]) + '<span>' + t[1] + '</span></button>'; }).join('');
+$('nav').querySelectorAll('button').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-tab')); }; });
+$('bellIcon').innerHTML = ic('bell'); $('moreIcon').innerHTML = ic('more');
+function go(tab) {
+  S.tab = tab; closeSheet();
+  $('nav').querySelectorAll('button').forEach(function (b) {
+    var on = b.getAttribute('data-tab') === tab; b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  render(); window.scrollTo(0, 0);
+}
+function render() {
+  if (!S.boot) return;
+  ({ home: renderHome, tasks: renderTasks, files: renderFiles, family: renderFamily, schedule: renderSchedule, settings: renderSettings, page: renderPage })[S.tab]();
+  $('bellDot').style.display = S.boot.mentions.some(function (m) { return m.unseen; }) ? 'block' : 'none';
+}
+document.addEventListener('keydown', function (e) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Escape') closeSheet();
+});
+
+/* ---------- reusable pieces ---------- */
+function cardHead(icon, title, action) {
+  return '<button class="card-head" onclick="' + action + '">' + ic(icon) + '<h2>' + esc(title) + '</h2>' + ic('chevron', 'Open ' + title) + '</button>';
+}
+function taskRow(t, compact) {
+  var meta = [];
+  if (t.due) meta.push(dueTag(t));
+  if (!compact && t.list) meta.push('<span>' + esc(t.list) + '</span>');
+  if (compact && t.assignees.length) meta.push('<span>' + esc(t.assignees.map(firstName).join(', ')) + '</span>');
+  return '<div class="row' + (t.done ? ' done' : '') + '" role="button" tabindex="0" aria-label="Open ' + esc(t.title) + '" onclick="todoSheet(todoById(\'' + t.id + '\'))">' +
+    '<button class="box' + (t.done ? ' on' : '') + '" role="checkbox" aria-checked="' + t.done + '" aria-label="' + (t.done ? 'Completed: ' : 'Mark done: ') + esc(t.title) + '" onclick="event.stopPropagation();toggleTodo(\'' + t.id + '\')">' + (t.done ? ic('check') : '') + '</button>' +
+    '<div class="main"><div class="name">' + rich(t.title) + '</div>' + (meta.length ? '<div class="meta">' + meta.join('') + '</div>' : '') + '</div>' +
+    (compact ? '' : avs(t.assignees)) + '</div>';
+}
+function fileRow(x, i) {
+  return '<div class="row" role="button" tabindex="0" onclick="' + (x.isFolder ? 'openFolder(\'' + esc(x.id) + '\')' : 'openItem(S.files.files[' + i + '])') + '">' +
+    fileIcon(x) + '<div class="main"><div class="name">' + esc(x.name) + '</div><div class="meta">' + esc(fileMeta(x)) + (x.note ? ' · ' + rich(x.note.slice(0, 60)) : '') + '</div></div>' +
+    (x.starred ? '<span class="star-on" role="img" aria-label="Starred">' + ic('star') + '</span>' : '') + '</div>';
+}
+function eventRow(e) {
+  var d = d2(e.date);
+  return '<div class="event" role="button" tabindex="0" onclick="eventView(eventById(\'' + esc(e.id) + '\'))">' +
+    '<div class="date"><small>' + esc(d.toLocaleDateString('en-US', { weekday: 'short' })) + '</small><b>' + d.getDate() + '</b></div>' +
+    '<div class="ev-main"><span class="ev-dot' + (e.todoId ? ' task' : '') + '" aria-hidden="true"></span><div><div class="ev-title">' + rich(e.title.replace(/^☐ /, '')) + '</div>' +
+    '<div class="ev-time">' + (e.todoId ? 'To-do · ' : '') + (e.allDay ? 'All day' : esc(prettyTime(e.time))) + (e.location ? ' · ' + esc(e.location) : '') + '</div></div></div></div>';
+}
+function upcoming(days) {
+  var t = S.boot.today, end = addDays(t, days);
+  return S.boot.events.filter(function (e) { return (e.date >= t || e.endDate >= t) && e.date < end; })
+    .sort(function (a, b) { return (a.date + (a.time || '00')) < (b.date + (b.time || '00')) ? -1 : 1; });
+}
+
+/* ---------- Home ---------- */
+function renderHome() {
+  var me = S.boot.me.email, h = new Date().getHours();
+  // Home shows the Priority list only: yours first, then everyone else's.
+  var pri = openTodos().filter(function (t) { return t.list === 'Priority'; });
+  var mine = pri.filter(function (t) { return t.assignees.indexOf(me) >= 0; }).sort(sortTodos);
+  var rest = pri.filter(function (t) { return t.assignees.indexOf(me) < 0; }).sort(sortTodos);
+  var top = mine.concat(rest).slice(0, 8);
+  var files = homeDocs();
+  var evs = upcoming(14).slice(0, 4);
+  var pane = S.homePane || 0;
+  $('view').innerHTML =
+    '<div class="hello"><h1>' + (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + esc(S.boot.me.name) + '</h1><p>Here\'s what\'s happening at home.</p></div>' +
+    '<div class="slide-tabs" role="tablist" aria-label="To Do or Docs">' +
+      '<button role="tab" id="tabTodo" aria-controls="paneTodo" aria-selected="' + (pane === 0) + '" onclick="slideTo(0)">To Do</button>' +
+      '<button role="tab" id="tabDocs" aria-controls="paneDocs" aria-selected="' + (pane === 1) + '" onclick="slideTo(1)">Docs</button></div>' +
+    '<div class="slider" id="slider">' +
+      '<section class="card compact slide" id="paneTodo" role="tabpanel" aria-label="To Do">' +
+        '<div class="card-body">' + (top.length ? top.map(function (t) { return taskRow(t, true); }).join('') : '<div class="empty">Nothing on the Priority list right now.</div>') + '</div>' +
+        '<div class="card-foot" style="display:flex;gap:8px"><button class="btn soft" style="flex:1" onclick="todoSheet(null, \'Priority\')">' + ic('plus') + 'Add Task</button>' +
+        '<button class="btn line" style="flex:1" onclick="S.filter.list=\'Priority\';go(\'tasks\')">All To-Dos</button></div></section>' +
+      '<section class="card compact slide" id="paneDocs" role="tabpanel" aria-label="Docs">' +
+        '<div class="card-body">' + (files.length ? files.map(homeFileRow).join('') : '<div class="empty">Your household documents will live here.</div>') + '</div>' +
+        '<div class="card-foot"><button class="btn soft wide" onclick="go(\'files\')">' + ic('folderPlus') + 'Browse Docs</button></div></section>' +
+    '</div><div class="dots" aria-hidden="true"><span class="' + (pane === 0 ? 'on' : '') + '"></span><span class="' + (pane === 1 ? 'on' : '') + '"></span></div>' +
+    '<div class="grid">' +
+      '<section class="card full" aria-label="Schedule">' + cardHead('calendar', 'Schedule', "go('schedule')") +
+        '<div class="card-body">' + (evs.length ? evs.map(eventRow).join('') : '<div class="empty">A little breathing room. Nothing scheduled yet.</div>') + '</div>' +
+        '<svg class="land" viewBox="0 0 420 170" aria-hidden="true"><use href="#landscape"/></svg></section>' +
+    '</div>';
+  var sl = $('slider');
+  if (pane) { sl.style.scrollBehavior = 'auto'; sl.scrollLeft = sl.clientWidth * pane; sl.style.scrollBehavior = ''; }
+  sl.addEventListener('scroll', function () {
+    clearTimeout(sl._t);
+    sl._t = setTimeout(function () { var i = sl.clientWidth ? Math.round(sl.scrollLeft / sl.clientWidth) : 0; if (i !== S.homePane) markPane(i); }, 60);
+  });
+}
+function markPane(i) {
+  S.homePane = i;
+  if ($('tabTodo')) { $('tabTodo').setAttribute('aria-selected', i === 0); $('tabDocs').setAttribute('aria-selected', i === 1); }
+  document.querySelectorAll('.dots span').forEach(function (d, j) { d.classList.toggle('on', j === i); });
+}
+function slideTo(i) { var sl = $('slider'); markPane(i); if (sl) sl.scrollLeft = sl.clientWidth * i; }
+/** Docs on Home: the folder as it is, or (in Settings) starred ones first. */
+function homeDocs() {
+  var list = S.boot.files ? S.boot.files.files.slice() : [];
+  var stars = S.boot.stars || [], ids = stars.map(function (x) { return x.id; });
+  list.forEach(function (f) { f.starred = ids.indexOf(f.id) >= 0; });
+  if (S.prefs.docsOrder !== 'starred') return list.slice(0, 8);
+  var here = {}; list.forEach(function (f) { here[f.id] = f; });
+  var first = stars.map(function (x) { return here[x.id] || Object.assign({ starred: true, modified: '' }, x); });
+  return first.concat(list.filter(function (f) { return ids.indexOf(f.id) < 0; })).slice(0, 10);
+}
+function homeFileRow(x) {
+  return '<div class="row" role="button" tabindex="0" onclick="' + (x.isFolder ? 'S.folderId=\'' + esc(x.id) + '\';S.files=null;go(\'files\')' : 'openItem(homeFile(\'' + esc(x.id) + '\'))') + '">' +
+    fileIcon(x) + '<div class="main"><div class="name">' + esc(x.name) + '</div><div class="meta">' + esc(fileMeta(x)) + '</div></div>' +
+    (x.starred ? '<span class="star-on" role="img" aria-label="Starred">' + ic('star') + '</span>' : '') + '</div>';
+}
+function homeFile(id) {
+  var f = S.boot.files.files.filter(function (f) { return f.id === id; })[0];
+  if (f) return f;
+  var st = (S.boot.stars || []).filter(function (x) { return x.id === id; })[0];
+  return st ? Object.assign({ url: 'https://drive.google.com/open?id=' + encodeURIComponent(id), note: '' }, st) : null;
+}
+function isStarred(id) { return (S.boot.stars || []).some(function (x) { return x.id === id; }); }
+function star(x, btn) {
+  if (btn) btn.disabled = true;
+  return call('toggleStar', { id: x.id, name: x.name || x.title, isPage: !!x.isPage, isFolder: !!x.isFolder }).then(function (on) {
+    S.boot.stars = (S.boot.stars || []).filter(function (s) { return s.id !== x.id; });
+    if (on) S.boot.stars.unshift({ id: x.id, name: x.name || x.title, isPage: !!x.isPage, isFolder: !!x.isFolder });
+    x.starred = on; toast(on ? 'Starred.' : 'Star removed.');
+    if (btn) { btn.disabled = false; btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? 'Remove star' : 'Star'); }
+    return on;
+  }).catch(function (e) { if (btn) btn.disabled = false; fail(e); });
+}
+
+/* ---------- Tasks ---------- */
+function renderTasks() {
+  var f = S.filter, me = S.boot.me.email;
+  if (f.who === null) f.who = S.prefs.taskView === 'mine' ? me : 'all';
+  var showDone = !!S.prefs.showDone;
+  var lists = S.boot.lists.slice();
+  S.boot.todos.forEach(function (t) { if (lists.indexOf(t.list) < 0) lists.push(t.list); });
+  var html = '<div class="page-head"><h1>To-Dos</h1><button class="btn" onclick="todoSheet(null)">' + ic('plus') + 'Add Task</button></div>' +
+    '<div class="filters"><label class="sr" for="fWho">Assigned to</label><select id="fWho" onchange="S.filter.who=this.value;render()">' +
+      '<option value="all">Everyone</option>' + S.boot.people.map(function (p) { return '<option value="' + esc(p.email) + '">' + esc(p.email === me ? 'Assigned to me' : 'Assigned to ' + p.name) + '</option>'; }).join('') +
+    '</select><label class="sr" for="fList">List</label><select id="fList" onchange="S.filter.list=this.value;render()"><option value="all">All lists</option>' +
+      lists.map(function (l) { return '<option' + (f.list === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
+    '<label class="check-lbl"><input type="checkbox" id="fDone"' + (showDone ? ' checked' : '') + ' onchange="setPref(\'showDone\', this.checked, true)"> Show completed</label></div>';
+  var items = S.boot.todos.filter(function (t) { return (showDone || !t.done) && (f.who === 'all' || t.assignees.indexOf(f.who) >= 0) && (f.list === 'all' || t.list === f.list); });
+  var any = false;
+  lists.forEach(function (l) {
+    var inList = items.filter(function (t) { return t.list === l; }).sort(sortTodos);
+    if (!inList.length) return; any = true;
+    html += '<section class="card" aria-label="' + esc(l) + '"><div class="card-head plain">' + ic('tasks') + '<h2>' + esc(l) + '</h2><span style="font-size:.85rem;opacity:.85">' + inList.filter(function (t) { return !t.done; }).length + ' open</span></div>' +
+      '<div class="card-body">' + inList.map(function (t) { return taskRow(t, false); }).join('') + '</div></section>';
+  });
+  if (!any) html += '<section class="card"><div class="card-body"><div class="empty">Nothing on the list right now.</div></div></section>';
+  $('view').innerHTML = html;
+  $('fWho').value = f.who;
+}
+function toggleTodo(id) {
+  var t = todoById(id); if (!t) return;
+  t.done = !t.done; t.doneBy = S.boot.me.email; render();
+  call('setTodoDone', id, t.done).then(function (saved) { replaceTodo(saved); refreshEvents(); })
+    .catch(function (e) { t.done = !t.done; render(); fail(e); });
+}
+function replaceTodo(saved) {
+  var i = S.boot.todos.findIndex(function (x) { return x.id === saved.id; });
+  if (i >= 0) S.boot.todos[i] = saved; else S.boot.todos.push(saved);
+  if (S.boot.lists.indexOf(saved.list) < 0) S.boot.lists.push(saved.list);
+  render();
+}
+function refreshEvents() { call('getEvents', 0, 35).then(function (ev) { S.boot.events = ev; render(); }).catch(function () {}); }
+
+function todoSheet(t, defList) {
+  var isNew = !t;
+  t = t || { title: '', notes: '', list: defList || (S.filter.list !== 'all' ? S.filter.list : (S.boot.lists[0] || 'Priority')),
+    assignees: S.filter.who && S.filter.who !== 'all' ? [S.filter.who] : [], due: '', time: '' };
+  var sel = t.assignees.slice();
+  openSheet('<h3>' + (isNew ? 'Add Task' : 'To-Do') + '</h3>' +
+    '<label for="tTitle">What needs doing</label><div class="mwrap"><input type="text" id="tTitle" value="' + esc(t.title) + '" placeholder="Take the trash to the curb"></div>' +
+    '<span class="lbl" id="whoLbl">Assigned to</span><div class="who" id="tWho" role="group" aria-labelledby="whoLbl">' + S.boot.people.map(function (p) {
+      return '<button type="button" aria-pressed="' + (sel.indexOf(p.email) >= 0) + '" data-email="' + esc(p.email) + '">' + av(p.email, 28) + esc(p.name) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="two"><div><label for="tDue">Due</label><input type="date" id="tDue" value="' + esc(t.due) + '"></div><div><label for="tTime">Time (optional)</label><input type="time" id="tTime" value="' + esc(t.time) + '"></div></div>' +
+    '<label for="tList">List</label><select id="tList">' + S.boot.lists.map(function (l) { return '<option' + (l === t.list ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') +
+      (S.boot.lists.indexOf(t.list) < 0 && t.list ? '<option selected>' + esc(t.list) + '</option>' : '') + '</select>' +
+    '<input type="text" id="tNewList" placeholder="Or type a new list name" aria-label="New list name" style="margin-top:8px">' +
+    '<label for="tNotes">Notes (type @ to tag someone)</label><div class="mwrap"><textarea id="tNotes" placeholder="Details, links, @name...">' + esc(t.notes) + '</textarea></div>' +
+    '<div class="btns">' + (isNew ? '' : '<button class="btn danger" id="tDel">Delete</button>') +
+    '<button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="tSave">Save</button></div>' +
+    '<div class="note">Dated to-dos also show on the family Google Calendar.</div>' +
+    (isNew ? '' : '<div class="note">Added by ' + esc(firstName(t.createdBy)) + (t.done && t.doneBy ? '. Completed by ' + esc(firstName(t.doneBy)) + '.' : '.') + '</div>' + commentsBlock()));
+  $('tWho').querySelectorAll('button').forEach(function (b) {
+    b.onclick = function () { var e = b.getAttribute('data-email'), i = sel.indexOf(e); if (i >= 0) sel.splice(i, 1); else sel.push(e); b.setAttribute('aria-pressed', i < 0); };
+  });
+  mentionize($('tNotes')); mentionize($('tTitle'));
+  $('tSave').onclick = function () {
+    var btn = this; btn.disabled = true;
+    call('saveTodo', { id: t.id || '', title: $('tTitle').value, notes: $('tNotes').value, list: $('tNewList').value.trim() || $('tList').value,
+      assignees: sel, due: $('tDue').value, time: $('tTime').value })
+      .then(function (saved) { replaceTodo(saved); closeSheet(); toast('Saved.'); refreshEvents(); })
+      .catch(function (e) { btn.disabled = false; fail(e); });
+  };
+  if (!isNew) {
+    $('tDel').onclick = function () {
+      if (!armDelete(this)) return;
+      call('deleteTodo', t.id).then(function () { S.boot.todos = S.boot.todos.filter(function (x) { return x.id !== t.id; }); closeSheet(); render(); refreshEvents(); }).catch(fail);
+    };
+    loadComments('todo', t.id, t.title);
+  } else setTimeout(function () { if ($('tTitle')) $('tTitle').focus(); }, 250);
+}
+
+/* ---------- comments ---------- */
+function commentsBlock() {
+  return '<div id="itemRx"></div>' +
+    '<div class="comments"><div style="font-weight:600;margin:6px 0">Comments</div><div id="cList"><div class="empty">Loading...</div></div>' +
+    '<label class="sr" for="cText">Add a comment</label><div class="mwrap"><textarea id="cText" placeholder="Add a comment... Type @ to tag someone." style="min-height:64px"></textarea></div>' +
+    '<div class="btns"><button class="btn soft" id="cAdd">' + ic('message') + 'Post comment</button></div><div class="follow" id="cFollow"></div></div>';
+}
+function loadComments(type, id, title) {
+  mentionize($('cText'));
+  var draw = function (th) {
+    if (!$('cList')) return;
+    $('itemRx').innerHTML = rxBar(type, id, th.reactions);
+    $('cList').innerHTML = th.comments.length ? th.comments.map(function (c) {
+      return '<div class="comment">' + av(c.author, 30) + '<div style="flex:1;min-width:0"><div class="by">' + esc(firstName(c.author)) + ' · ' + esc(new Date(c.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: S.prefs.clock !== '24' })) + '</div><div class="text">' + rich(c.text) + '</div>' + rxBar('comment', c.id, c.reactions) + '</div></div>';
+    }).join('') : '<div class="empty">No comments yet.</div>';
+    var n = th.followers.length;
+    $('cFollow').innerHTML = '<span>' + (n === 1 ? '1 person' : n + ' people') + ' will be notified when someone comments.</span>' + avs(th.followers, 24) +
+      '<button class="btn line" id="cFol">' + (th.following ? 'Stop notifying me' : 'Notify me') + '</button>';
+    $('cFol').onclick = function () { this.disabled = true; call('setFollowing', type, id, !th.following).then(draw).catch(fail); };
+  };
+  call('getThread', type, id).then(draw).catch(fail);
+  $('cAdd').onclick = function () {
+    var btn = this, text = $('cText').value; if (!text.trim()) return;
+    btn.disabled = true;
+    call('addComment', type, id, title, text).then(function (th) { $('cText').value = ''; btn.disabled = false; draw(th); })
+      .catch(function (e) { btn.disabled = false; fail(e); });
+  };
+}
+
+/* ---------- likes and emoji ---------- */
+var REACTIONS = ['👍', '❤️', '😂', '🎉', '🙏', '😮', '😢', '👀'];
+function rxBar(type, id, list) { return '<div class="rx" id="rx-' + type + '-' + esc(id) + '" data-type="' + type + '" data-id="' + esc(id) + '">' + rxInner(list) + '</div>'; }
+function rxInner(list) {
+  var me = S.boot.me.email, groups = {}, order = [];
+  (list || []).forEach(function (r) { if (!groups[r.emoji]) { groups[r.emoji] = []; order.push(r.emoji); } groups[r.emoji].push(r.email); });
+  return order.map(function (e) {
+    var who = groups[e].map(firstName).join(', '), mine = groups[e].indexOf(me) >= 0;
+    return '<button type="button" class="' + (mine ? 'mine' : '') + '" data-rx="' + e + '" aria-pressed="' + mine + '" title="' + esc(who) + '" aria-label="' + esc(e + ' from ' + who) + '">' + e + ' ' + groups[e].length + '</button>';
+  }).join('') + '<button type="button" class="add" data-rx-add="1" aria-label="Add a like or emoji">' + ic('smile') + '<span aria-hidden="true">+</span></button>';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest ? ev.target.closest('.rx button') : null;
+  if (!b) { document.querySelectorAll('.rxpick').forEach(function (p) { p.remove(); }); return; }
+  ev.stopPropagation();
+  var box = b.closest('.rx'), type = box.getAttribute('data-type'), id = box.getAttribute('data-id');
+  if (b.hasAttribute('data-rx-add')) {
+    var open = box.querySelector('.rxpick'); if (open) return open.remove();
+    var pick = document.createElement('div'); pick.className = 'rxpick'; pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'Pick an emoji');
+    pick.innerHTML = REACTIONS.map(function (e) { return '<button type="button" data-rx="' + e + '" aria-label="' + e + '">' + e + '</button>'; }).join('');
+    box.appendChild(pick); return;
+  }
+  var emoji = b.getAttribute('data-rx'); if (!emoji || !type) return;
+  box.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+  call('react', type, id, emoji).then(function (list) { box.innerHTML = rxInner(list); if (type === 'page' && S.page && S.page.data) S.page.data.reactions = list; })
+    .catch(function (e) { box.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); fail(e); });
+}, true);
+
+/* ---------- Homestead documents ---------- */
+function ago(iso) {
+  if (!iso) return '';
+  var s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return 'a moment ago'; if (s < 3600) return Math.round(s / 60) + ' minute' + (Math.round(s / 60) === 1 ? '' : 's') + ' ago';
+  if (s < 86400) return Math.round(s / 3600) + ' hour' + (Math.round(s / 3600) === 1 ? '' : 's') + ' ago';
+  return 'on ' + new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function dayOf(iso) { return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; }
+var DOC_TAGS = { P: 1, BR: 1, H1: 1, H2: 1, H3: 1, H4: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, UL: 1, OL: 1, LI: 1, TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TH: 1, TD: 1,
+  A: 1, BLOCKQUOTE: 1, DIV: 1, SPAN: 1, HR: 1, PRE: 1, CODE: 1 };
+var DOC_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, SVG: 1, MATH: 1, TEMPLATE: 1, NOSCRIPT: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, META: 1, LINK: 1, BASE: 1, IMG: 1, VIDEO: 1, AUDIO: 1 };
+/** Keeps only plain document formatting. tagPeople: show @names highlighted (for reading, not editing). */
+function cleanDoc(html, tagPeople) {
+  var doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+  var root = doc.body.firstChild || doc.createElement('div');
+  (function walk(node) {
+    Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+      if (n.nodeType === 3) {
+        if (tagPeople && /@[A-Za-z0-9]/.test(n.nodeValue) && n.parentNode.nodeName !== 'A') {
+          var span = doc.createElement('span'); span.innerHTML = rich(n.nodeValue);
+          while (span.firstChild) node.insertBefore(span.firstChild, n);
+          node.removeChild(n);
+        }
+        return;
+      }
+      if (n.nodeType !== 1) { node.removeChild(n); return; }
+      var tag = n.nodeName.toUpperCase();
+      if (DOC_DROP[tag]) { node.removeChild(n); return; }
+      walk(n);
+      if (!DOC_TAGS[tag]) { while (n.firstChild) node.insertBefore(n.firstChild, n); node.removeChild(n); return; }
+      Array.prototype.slice.call(n.attributes).forEach(function (a) {
+        var k = a.name.toLowerCase();
+        if (tag === 'A' && k === 'href' && /^(https?:|mailto:)/i.test(a.value.trim())) return;
+        if ((tag === 'TD' || tag === 'TH') && (k === 'colspan' || k === 'rowspan') && /^\d+$/.test(a.value)) return;
+        n.removeAttribute(a.name);
+      });
+      if (tag === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
+    });
+  })(root);
+  return root.innerHTML;
+}
+function openPage(id) { closeSheet(); S.page = { id: id, data: null, mode: 'view' }; go('page'); }
+function backToDocs() { S.page = null; S.files = null; go('files'); }
+function renderPage() {
+  $('nav').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === 'files'); });
+  var P = S.page;
+  if (!P) return go('files');
+  if (!P.data) {
+    $('view').innerHTML = '<div class="doc-wrap"><div class="doc-top"><button class="btn line icon" onclick="backToDocs()" aria-label="Back to Docs">' + ic('back') + '</button></div><div class="loading">Opening...</div></div>';
+    call('getPage', P.id).then(function (pg) { if (S.page === P) { P.data = pg; renderPage(); } }).catch(function (e) { fail(e); backToDocs(); });
+    return;
+  }
+  if (P.mode === 'edit') return renderEditor();
+  var d = P.data, me = S.boot.me.email, draft = d.status !== 'posted', mine = d.author === me;
+  var others = S.boot.people.filter(function (p) { return p.email !== me; });
+  var top = '<div class="doc-top"><button class="btn line icon" onclick="backToDocs()" aria-label="Back to Docs">' + ic('back') + '</button><div class="sp"></div>' +
+    (draft ? '' : '<button class="btn line" id="pgEdit">' + ic('pen') + 'Edit</button><button class="btn line icon" id="pgMark" aria-pressed="' + !!d.bookmarked + '" aria-label="' + (d.bookmarked ? 'Remove star' : 'Star') + '">' + ic('star').replace('class="i"', 'class="i star"') + '</button>') +
+    '<button class="btn line icon" id="pgMore" aria-label="More for this document">' + ic('more') + '</button></div>' +
+    '<div class="crumbs"><button onclick="backToDocs()">Docs</button></div>';
+  var banner = '';
+  if (draft && P.mode === 'post') {
+    banner = '<section class="card banner notify" aria-label="Post this document"><h2>When I post this, notify...</h2>' +
+      '<label class="opt"><input type="radio" name="ntf" value="all" checked><span>Everyone in the family<br>' + avs(others.map(function (p) { return p.email; }), 26) + '</span></label>' +
+      '<label class="opt"><input type="radio" name="ntf" value="some"><span>Everyone I select...</span></label>' +
+      '<div class="who" id="ntfWho" role="group" aria-label="Who to notify" style="display:none">' + others.map(function (p) {
+        return '<button type="button" aria-pressed="false" data-email="' + esc(p.email) + '">' + av(p.email, 26) + esc(p.name) + '</button>'; }).join('') + '</div>' +
+      '<label class="opt"><input type="radio" name="ntf" value="none"><span>No one</span></label>' +
+      '<div class="note" style="margin:4px 0 14px">They\'ll see it in their Homestead notifications. Anyone you @tag hears about it too.</div>' +
+      '<button class="btn" id="pgDoPost">Post this document</button><button class="btn line" id="pgNever">Never mind</button></section>';
+  } else if (draft) {
+    banner = '<section class="card banner" aria-label="Draft"><p><b>This unpublished draft</b> was edited ' + esc(ago(d.updatedAt)) + '. Only you can see it until you post it.</p>' +
+      (mine ? '<button class="btn" id="pgCont">Continue editing</button><button class="btn line" id="pgPost">Post this document now...</button>' : '') + '</section>';
+  }
+  var by = draft ? esc(firstName(d.author)) + ' · Edited ' + esc(ago(d.updatedAt))
+    : esc(firstName(d.author)) + ' on ' + esc(dayOf(d.postedAt)) + (d.updatedAt > d.postedAt && d.updatedBy ? ' · Edited by ' + esc(firstName(d.updatedBy)) + ' ' + esc(ago(d.updatedAt)) : '');
+  $('view').innerHTML = '<div class="doc-wrap">' + top + banner +
+    '<article class="doc"><h1 class="doc-title">' + esc(d.title) + '</h1><div class="byline">' + av(d.author, 30) + '<span>' + by + '</span></div>' +
+    '<div class="doc-body">' + (cleanDoc(d.html, true) || '<p class="note">Nothing written yet.</p>') + '</div>' +
+    (draft ? '' : commentsBlock()) + '</article></div>';
+  if ($('pgEdit')) $('pgEdit').onclick = function () { P.mode = 'edit'; renderPage(); };
+  if ($('pgCont')) $('pgCont').onclick = function () { P.mode = 'edit'; renderPage(); };
+  if ($('pgPost')) $('pgPost').onclick = function () { P.mode = 'post'; renderPage(); };
+  if ($('pgNever')) $('pgNever').onclick = function () { P.mode = 'view'; renderPage(); };
+  if ($('pgMark')) $('pgMark').onclick = function () {
+    var btn = this; btn.disabled = true;
+    star({ id: d.id, name: d.title, isPage: true }, btn).then(function (on) { if (on !== undefined) { d.bookmarked = on; renderPage(); } });
+  };
+  $('pgMore').onclick = function () {
+    openSheet('<h3>' + esc(d.title) + '</h3>' +
+      '<a class="menu-item" href="' + esc(d.url) + '" target="_blank" rel="noopener">' + ic('external') + 'Open in Google Drive</a>' +
+      '<div class="btns"><button class="btn danger" id="pgDel">Delete document</button></div>');
+    $('pgDel').onclick = function () {
+      if (!armDelete(this, 'Tap again to move to trash')) return;
+      var btn = this; btn.disabled = true;
+      call('deleteFile', d.id).then(function () { closeSheet(); toast(d.title + ' moved to the Drive trash.'); backToDocs(); })
+        .catch(function (e) { btn.disabled = false; fail(e); });
+    };
+  };
+  document.querySelectorAll('input[name=ntf]').forEach(function (r) { r.onchange = function () { $('ntfWho').style.display = document.querySelector('input[name=ntf]:checked').value === 'some' ? 'flex' : 'none'; }; });
+  if ($('ntfWho')) $('ntfWho').querySelectorAll('button').forEach(function (b) { b.onclick = function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); }; });
+  if ($('pgDoPost')) $('pgDoPost').onclick = function () {
+    var mode = document.querySelector('input[name=ntf]:checked').value;
+    var picked = Array.prototype.slice.call($('ntfWho').querySelectorAll('[aria-pressed=true]')).map(function (b) { return b.getAttribute('data-email'); });
+    if (mode === 'some' && !picked.length) return toast('Pick who to notify, or choose No one.');
+    var btn = this; btn.disabled = true;
+    call('postPage', d.id, mode, picked).then(function (pg) { P.data = pg; P.mode = 'view'; toast('Posted.'); renderPage(); }).catch(function (e) { btn.disabled = false; fail(e); });
+  };
+  if (!draft) loadComments('page', d.id, d.title);
+}
+function renderEditor() {
+  var P = S.page, d = P.data, draft = d.status !== 'posted', dirty = false, timer = null, saving = null;
+  $('view').innerHTML = '<div class="doc-wrap"><div class="doc-top"><button class="btn line" id="edCancel">' + (draft ? ic('back') + 'Done' : 'Cancel') + '</button><div class="sp"></div>' +
+    '<span class="note" id="edState" style="margin:0" aria-live="polite"></span><button class="btn" id="edSave">' + (draft ? 'Save draft' : 'Save changes') + '</button></div>' +
+    '<div class="doc"><label class="sr" for="edTitle">Title</label><input type="text" id="edTitle" class="doc-title-in" placeholder="Title" value="' + esc(d.title) + '">' +
+    '<div class="toolbar" role="toolbar" aria-label="Formatting">' +
+      '<button type="button" data-cmd="h" aria-label="Heading">H</button><button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>' +
+      '<button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list">&bull; List</button>' +
+      '<button type="button" data-cmd="insertOrderedList" aria-label="Numbered list">1. List</button><button type="button" data-cmd="table" aria-label="Add a table">Table</button>' +
+      '<button type="button" data-cmd="row" aria-label="Add a table row">+ Row</button><button type="button" data-cmd="col" aria-label="Add a table column">+ Column</button>' +
+      '<button type="button" data-cmd="link" aria-label="Add a link">Link</button></div>' +
+    '<div class="mwrap"><div id="edBody" class="doc-body editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document text" data-ph="Start writing. Type @ to tag someone.">' + cleanDoc(d.html, false) + '</div></div>' +
+    '</div></div>';
+  var body = $('edBody'), title = $('edTitle');
+  function save(quiet) {
+    if (saving) return saving;
+    $('edState').textContent = 'Saving...';
+    saving = call('savePage', d.id, title.value, body.innerHTML).then(function (pg) {
+      P.data = pg; d = pg; dirty = false; saving = null; $('edState') && ($('edState').textContent = 'Saved'); return pg;
+    }).catch(function (e) { saving = null; $('edState') && ($('edState').textContent = ''); fail(e); throw e; });
+    return saving;
+  }
+  function changed() { dirty = true; $('edState').textContent = ''; if (draft) { clearTimeout(timer); timer = setTimeout(function () { if (S.page === P && P.mode === 'edit') save(true).catch(function () {}); }, 2500); } }
+  body.addEventListener('input', changed); title.addEventListener('input', changed);
+  $('edSave').onclick = function () { var btn = this; btn.disabled = true; clearTimeout(timer); save().then(function () { P.mode = 'view'; renderPage(); }).catch(function () { btn.disabled = false; }); };
+  $('edCancel').onclick = function () {
+    clearTimeout(timer);
+    if (draft && dirty) return save().then(function () { P.mode = 'view'; renderPage(); }).catch(function () {});
+    P.mode = 'view'; renderPage();
+  };
+  var saved = null;
+  function cell() { var s = window.getSelection(); var n = s && s.anchorNode; while (n && n !== body) { if (n.nodeName === 'TD' || n.nodeName === 'TH') return n; n = n.parentNode; } return null; }
+  document.querySelectorAll('.toolbar button').forEach(function (b) {
+    b.onmousedown = function (ev) { ev.preventDefault(); };
+    b.onclick = function () {
+      var cmd = b.getAttribute('data-cmd'); body.focus();
+      if (cmd === 'h') { var blk = (document.queryCommandValue('formatBlock') || '').toLowerCase(); document.execCommand('formatBlock', false, blk === 'h2' ? 'p' : 'h2'); }
+      else if (cmd === 'table') document.execCommand('insertHTML', false, '<table><tbody><tr><th><br></th><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>');
+      else if (cmd === 'row' || cmd === 'col') {
+        var c = cell(); if (!c) return toast('Tap inside a table first.');
+        var tr = c.parentNode;
+        if (cmd === 'row') { var nr = document.createElement('tr'); Array.prototype.forEach.call(tr.children, function () { var td = document.createElement('td'); td.innerHTML = '<br>'; nr.appendChild(td); }); tr.parentNode.insertBefore(nr, tr.nextSibling); }
+        else { var idx = Array.prototype.indexOf.call(tr.children, c); tr.parentNode.parentNode.querySelectorAll('tr').forEach(function (row) { var x = document.createElement(row.children[0] && row.children[0].nodeName === 'TH' ? 'th' : 'td'); x.innerHTML = '<br>'; row.insertBefore(x, row.children[idx + 1] || null); }); }
+      } else if (cmd === 'link') {
+        var sel = window.getSelection(); saved = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+        openSheet('<h3>Add a link</h3><label for="lnUrl">Web address</label><input type="url" id="lnUrl" placeholder="https://"><div class="btns"><button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="lnAdd">Add link</button></div>');
+        $('lnAdd').onclick = function () {
+          var u = $('lnUrl').value.trim(); if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+          closeSheet(); body.focus(); var s2 = window.getSelection(); if (saved) { s2.removeAllRanges(); s2.addRange(saved); }
+          if (saved && !saved.collapsed) document.execCommand('createLink', false, u); else document.execCommand('insertHTML', false, '<a href="' + esc(u) + '">' + esc(u) + '</a>&nbsp;');
+          changed();
+        };
+        return;
+      } else document.execCommand(cmd, false, null);
+      changed();
+    };
+  });
+  mentionizeRich(body, changed);
+  if (!d.html) setTimeout(function () { if ($('edBody')) $('edBody').focus(); }, 50);
+}
+/** @ picker for the document editor. */
+function mentionizeRich(el, onPick) {
+  var pop = null, matches = [], idx = 0, node = null, start = 0, end = 0;
+  function close() { if (pop) { pop.remove(); pop = null; } }
+  function pick(p) {
+    var r = document.createRange(); r.setStart(node, start); r.setEnd(node, end); r.deleteContents();
+    var t = document.createTextNode('@' + p.name + '\u00a0'); r.insertNode(t);
+    var s = window.getSelection(); var r2 = document.createRange(); r2.setStartAfter(t); r2.collapse(true); s.removeAllRanges(); s.addRange(r2);
+    close(); onPick && onPick();
+  }
+  el.addEventListener('input', function () {
+    var s = window.getSelection(); if (!s.rangeCount) return close();
+    node = s.anchorNode; if (!node || node.nodeType !== 3) return close();
+    end = s.anchorOffset; var before = node.nodeValue.slice(0, end);
+    var m = before.match(/(^|[\s\u00a0])@([A-Za-z0-9]*)$/); if (!m) return close();
+    start = end - m[2].length - 1;
+    var q = m[2].toLowerCase();
+    matches = S.boot.people.filter(function (p) { return p.name.toLowerCase().indexOf(q) === 0 || p.handle.indexOf(q) === 0; });
+    if (q && 'everyone'.indexOf(q) === 0) matches.push({ name: 'everyone', handle: 'everyone', email: '' });
+    if (!matches.length) return close();
+    idx = 0;
+    if (!pop) { pop = document.createElement('div'); pop.className = 'mpop'; pop.setAttribute('role', 'listbox'); el.parentNode.appendChild(pop); }
+    pop.innerHTML = matches.map(function (p, i) { return '<div role="option" class="' + (i === 0 ? 'sel' : '') + '" data-i="' + i + '">' + (p.email ? av(p.email, 28) : ic('family')) + esc(p.name) + '</div>'; }).join('');
+    pop.querySelectorAll('div').forEach(function (d) { d.onmousedown = function (ev) { ev.preventDefault(); pick(matches[+d.getAttribute('data-i')]); }; });
+  });
+  el.addEventListener('keydown', function (ev) {
+    if (!pop) return;
+    if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); pick(matches[idx]); }
+    else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault(); idx = (idx + (ev.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length;
+      pop.querySelectorAll('div').forEach(function (d, i) { d.classList.toggle('sel', i === idx); });
+    } else if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+  });
+  el.addEventListener('blur', function () { setTimeout(close, 150); });
+}
+
+/* ---------- Schedule ---------- */
+function renderSchedule() {
+  var evs = upcoming(35);
+  $('view').innerHTML = '<div class="page-head"><h1>Schedule</h1><button class="btn" onclick="eventSheet(null)">' + ic('plus') + 'Add Event</button></div>' +
+    '<section class="card" aria-label="Upcoming"><div class="card-head plain">' + ic('calendar') + '<h2>Next five weeks</h2></div><div class="card-body">' +
+    (evs.length ? evs.map(eventRow).join('') : '<div class="empty">A little breathing room. Nothing scheduled yet.</div>') + '</div></section>' +
+    '<div class="note" style="text-align:center">Everything here is on the family calendar in Google Calendar. <a href="' + esc(S.boot.calendarUrl) + '" target="_blank" rel="noopener">Open it</a></div>';
+}
+function eventView(e) {
+  if (!e) return;
+  if (e.todoId && todoById(e.todoId)) return todoSheet(todoById(e.todoId));
+  openSheet('<h3>' + rich(e.title) + '</h3><div class="note" style="margin-top:0">' + esc(prettyDay(e.date)) + ' · ' +
+    (e.allDay ? 'All day' : esc(prettyTime(e.time) + ' to ' + prettyTime(e.endTime))) + (e.location ? '<br>' + esc(e.location) : '') + '</div>' +
+    (e.notes ? '<p style="white-space:pre-wrap">' + rich(e.notes) + '</p>' : '') +
+    '<div class="btns"><button class="btn danger" id="eDel">Delete</button><button class="btn line" onclick="closeSheet()">Close</button><button class="btn" id="eEdit">Edit</button></div>');
+  $('eEdit').onclick = function () { eventSheet(e); };
+  $('eDel').onclick = function () {
+    if (!armDelete(this)) return;
+    call('deleteEvent', e.id).then(function () { S.boot.events = S.boot.events.filter(function (x) { return x.id !== e.id; }); closeSheet(); render(); }).catch(fail);
+  };
+}
+function eventSheet(e) {
+  var isNew = !e;
+  e = e || { title: '', date: S.boot.today, time: '', endTime: '', allDay: false, location: '', notes: '' };
+  var all = !!e.allDay;
+  openSheet('<h3>' + (isNew ? 'Add Event' : 'Edit Event') + '</h3>' +
+    '<label for="eTitle">What</label><div class="mwrap"><input type="text" id="eTitle" value="' + esc(e.title) + '" placeholder="Family dinner"></div>' +
+    '<div class="two"><div><label for="eDate">Date</label><input type="date" id="eDate" value="' + esc(e.date) + '"></div>' +
+    '<div><span class="lbl">All day</span><button type="button" class="switch" role="switch" aria-label="All day" aria-checked="' + all + '" id="eAll"></button></div></div>' +
+    '<div class="two" id="eTimes"' + (all ? ' style="display:none"' : '') + '><div><label for="eTime">Starts</label><input type="time" id="eTime" value="' + esc(e.time) + '"></div><div><label for="eEnd">Ends</label><input type="time" id="eEnd" value="' + esc(e.endTime) + '"></div></div>' +
+    '<label for="eLoc">Where</label><input type="text" id="eLoc" value="' + esc(e.location) + '">' +
+    '<label for="eNotes">Notes (type @ to tag someone)</label><div class="mwrap"><textarea id="eNotes">' + esc(e.notes) + '</textarea></div>' +
+    '<div class="btns"><button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="eSave">Save</button></div>');
+  $('eAll').onclick = function () { all = !all; this.setAttribute('aria-checked', all); $('eTimes').style.display = all ? 'none' : 'flex'; };
+  mentionize($('eTitle')); mentionize($('eNotes'));
+  $('eSave').onclick = function () {
+    var btn = this; btn.disabled = true;
+    call('saveEvent', { id: e.id || '', title: $('eTitle').value, date: $('eDate').value, time: all ? '' : $('eTime').value, endTime: all ? '' : $('eEnd').value,
+      allDay: all, location: $('eLoc').value, notes: $('eNotes').value })
+      .then(function (saved) {
+        S.boot.events = S.boot.events.filter(function (x) { return x.id !== e.id; }); S.boot.events.push(saved);
+        go('schedule'); toast('Added to the family calendar.');
+      }).catch(function (err) { btn.disabled = false; fail(err); });
+  };
+}
+
+/* ---------- Files ---------- */
+function renderFiles() {
+  if (!S.files) {
+    $('view').innerHTML = '<div class="page-head"><h1>Docs</h1></div><div class="loading">Loading docs...</div>';
+    call('getFiles', S.folderId || '').then(function (res) {
+      S.files = res; S.folderId = res.folderId;
+      if (res.isTop && S.boot) S.boot.files = res;
+      if (S.tab === 'files') renderFiles();
+    }).catch(fail);
+    return;
+  }
+  var f = S.files;
+  var marks = f.isTop && f.starred && f.starred.length ? '<section class="card" aria-label="Starred"><div class="card-head plain">' + ic('star') + '<h2>Starred</h2></div><div class="card-body">' +
+    f.starred.map(function (b) { return '<div class="row" role="button" tabindex="0" onclick="openStarred(\'' + esc(b.id) + '\')"><span class="ficon star-on">' + ic('star') + '</span><div class="main"><div class="name">' + esc(b.name) + '</div></div></div>'; }).join('') +
+    '</div></section>' : '';
+  $('view').innerHTML = '<div class="page-head"><h1>Docs</h1><button class="btn" onclick="newFileSheet()">' + ic('plus') + 'Add</button></div>' + marks +
+    (f.isTop ? '' : '<div class="crumbs"><button onclick="openFolder(\'\')">Docs</button> / ' + esc(f.crumbs[0] ? f.crumbs[0].name : '') +
+      ' <button class="btn danger" style="margin-left:8px;min-height:36px;padding:4px 12px" id="folderDel">Delete folder</button></div>') +
+    '<section class="card"><div class="card-head plain">' + ic('folder') + '<h2>' + esc(f.isTop ? 'Household files' : (f.crumbs[0] ? f.crumbs[0].name : 'Folder')) + '</h2></div><div class="card-body">' +
+    (f.files.length ? f.files.map(fileRow).join('') : '<div class="empty">Your household documents will live here.</div>') + '</div></section>' +
+    '<div class="note" style="text-align:center"><a href="' + esc(S.boot.folderUrl) + '" target="_blank" rel="noopener">Open in Google Drive</a></div>';
+  if ($('folderDel')) $('folderDel').onclick = function () {
+    var name = f.crumbs[0] ? f.crumbs[0].name : 'this folder';
+    if (!armDelete(this, 'Tap again: folder and everything in it goes to trash')) return;
+    this.disabled = true;
+    call('deleteFile', f.folderId).then(function () { toast(name + ' moved to the Drive trash.'); openFolder(f.crumbs[0] && f.crumbs[0].parent ? f.crumbs[0].parent : ''); reloadFiles(); })
+      .catch(function (e) { $('folderDel') && ($('folderDel').disabled = false); fail(e); });
+  };
+}
+function openStarred(id) {
+  var x = (S.files && S.files.files.filter(function (f) { return f.id === id; })[0]) || homeFile(id);
+  if (!x) return;
+  if (x.isFolder) return openFolder(id);
+  if (x.isPage) return openPage(id);
+  fileSheet(x);
+}
+function openFolder(id) { S.folderId = id; S.files = null; renderFiles(); }
+function reloadFiles() { S.files = null; if (S.tab === 'files') renderFiles(); else call('getFiles', '').then(function (r) { S.boot.files = r; render(); }).catch(function () {}); }
+function newFileSheet() {
+  openSheet('<h3>Add to Docs</h3>' +
+    '<label for="fName">Name</label><input type="text" id="fName" placeholder="Summer plans">' +
+    '<label for="fNote">Note (optional, type @ to tag someone)</label><div class="mwrap"><textarea id="fNote" style="min-height:64px"></textarea></div>' +
+    '<div class="btns" style="flex-wrap:wrap"><button class="btn" data-kind="page">' + ic('pen') + 'New Document</button><button class="btn soft" data-kind="folder">' + ic('folderPlus') + 'New Folder</button></div>' +
+    '<div class="btns" style="flex-wrap:wrap;margin-top:10px"><button class="btn line" data-kind="doc">' + ic('doc') + 'Google Doc</button><button class="btn line" data-kind="sheet">' + ic('sheet') + 'Google Sheet</button></div>' +
+    '<label for="fUp">Or upload from this device</label><input type="file" id="fUp" multiple>' +
+    '<div class="note" id="fMsg"></div>');
+  mentionize($('fNote'));
+  document.querySelectorAll('#sheet [data-kind]').forEach(function (b) {
+    b.onclick = function () {
+      var kind = b.getAttribute('data-kind'), name = $('fName').value.trim();
+      if (!name) { toast('Give it a name first.'); $('fName').focus(); return; }
+      b.disabled = true;
+      if (kind === 'page') return call('createPage', S.folderId, name).then(function (pg) {
+        closeSheet(); S.files = null; S.page = { id: pg.id, data: pg, mode: 'edit' }; go('page');
+      }).catch(function (e) { b.disabled = false; fail(e); });
+      call('createFile', S.folderId, kind, name, $('fNote').value).then(function (res) {
+        reloadFiles();
+        if (kind === 'folder') { closeSheet(); toast('Folder added.'); return; }
+        openSheet('<h3>' + esc(res.name) + ' is ready</h3><div class="btns"><button class="btn line" onclick="closeSheet()">Close</button>' +
+          '<a class="btn" href="' + esc(res.url) + '" target="_blank" rel="noopener" onclick="closeSheet()">' + ic('external') + 'Open it</a></div>');
+      }).catch(function (e) { b.disabled = false; fail(e); });
+    };
+  });
+  $('fUp').onchange = function () {
+    var files = Array.prototype.slice.call(this.files), note = $('fNote').value, done = 0;
+    if (!files.length) return;
+    $('fMsg').textContent = 'Uploading ' + files.length + ' file' + (files.length > 1 ? 's' : '') + '...';
+    files.forEach(function (file) {
+      if (file.size > 25 * 1024 * 1024) { toast(file.name + ' is over 25 MB. Add it in Google Drive instead.'); done++; return; }
+      var r = new FileReader();
+      r.onload = function () {
+        call('uploadFile', S.folderId, file.name, file.type, String(r.result).split(',')[1], note).then(function () {
+          done++; if (done === files.length) { closeSheet(); reloadFiles(); toast('Uploaded.'); }
+        }).catch(fail);
+      };
+      r.readAsDataURL(file);
+    });
+  };
+}
+function fileSheet(x) {
+  if (!x) return;
+  openSheet('<h3>' + esc(x.name) + '</h3>' +
+    '<div class="btns" style="margin-top:0"><a class="btn" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + ic('external') + 'Open</a>' +
+    '<button class="btn line" id="fStar" aria-pressed="' + isStarred(x.id) + '" aria-label="' + (isStarred(x.id) ? 'Remove star' : 'Star') + '" style="flex:0 0 auto">' + ic('star').replace('class="i"', 'class="i star"') + '</button></div>' +
+    '<label for="fNote2">Note (type @ to tag someone)</label><div class="mwrap"><textarea id="fNote2" style="min-height:64px">' + esc(x.note || '') + '</textarea></div>' +
+    '<div class="btns"><button class="btn danger" id="fDel">Delete</button><button class="btn soft" id="fSaveNote">Save note</button></div>' + commentsBlock());
+  $('fDel').onclick = function () {
+    if (!armDelete(this, 'Tap again to move to trash')) return;
+    var btn = this; btn.disabled = true;
+    call('deleteFile', x.id).then(function () { closeSheet(); toast(x.name + ' moved to the Drive trash.'); reloadFiles(); })
+      .catch(function (e) { btn.disabled = false; fail(e); });
+  };
+  $('fStar').onclick = function () { star(x, this).then(function () { if (S.tab === 'files') renderFiles(); }); };
+  mentionize($('fNote2'));
+  $('fSaveNote').onclick = function () {
+    var v = $('fNote2').value;
+    call('saveFileNote', x.id, x.name, v).then(function () { x.note = v; toast('Note saved.'); if (S.tab === 'files') renderFiles(); }).catch(fail);
+  };
+  loadComments('file', x.id, x.name);
+}
+
+/* ---------- Family ---------- */
+function renderFamily() {
+  var me = S.boot.me.email;
+  $('view').innerHTML = '<div class="page-head"><h1>Family</h1></div>' +
+    '<section class="card" aria-label="Household"><div class="card-head plain">' + ic('family') + '<h2>Household</h2></div><div class="card-body">' +
+    S.boot.people.map(function (p) {
+      var open = openTodos().filter(function (t) { return t.assignees.indexOf(p.email) >= 0; });
+      var late = open.filter(function (t) { return t.due && t.due < S.boot.today; }).length;
+      return '<div class="row" role="button" tabindex="0" onclick="S.filter.who=\'' + esc(p.email) + '\';S.filter.list=\'all\';go(\'tasks\')">' + av(p.email, 42) +
+        '<div class="main"><div class="name">' + esc(p.name) + (p.email === me ? ' (you)' : '') + '</div><div class="meta">' +
+        (open.length ? open.length + ' open to-do' + (open.length > 1 ? 's' : '') : 'Nothing assigned') + (late ? ' <span class="tag late">' + late + ' overdue</span>' : '') +
+        '</div></div>' + ic('chevron') + '</div>';
+    }).join('') + '</div></section>' +
+    '<section class="card"><div class="card-body"><div class="row" role="button" tabindex="0" onclick="go(\'settings\')">' + ic('settings') +
+    '<div class="main"><div class="name">Your settings</div><div class="meta">Light or dark mode, text size, clock and emails</div></div>' + ic('chevron') + '</div></div></section>' +
+    '<div class="note">Type @ and a name anywhere to tag someone, like @name or @everyone. Photos show after each person opens Homestead once.</div>';
+}
+
+/* ---------- Settings (each person has their own) ---------- */
+function seg(key, opts) {
+  return '<div class="seg" role="group">' + opts.map(function (o) {
+    return '<button type="button" aria-pressed="' + (String(S.prefs[key]) === String(o[0])) + '" onclick="setPref(\'' + key + '\', \'' + o[0] + '\')">' + (o[2] ? ic(o[2]) : '') + esc(o[1]) + '</button>';
+  }).join('') + '</div>';
+}
+function sw(key, label, on) {
+  return '<button type="button" class="switch" role="switch" aria-label="' + esc(label) + '" aria-checked="' + !!on + '" onclick="setPref(\'' + key + '\', ' + !on + ')"></button>';
+}
+var _renderSettings;
+function renderSettingsSite() {
+  _renderSettings();
+  var c = document.createElement('section'); c.className = 'card'; c.setAttribute('aria-label', 'This device');
+  c.innerHTML = '<div class="card-head plain">' + ic('home') + '<h2>This device</h2></div><div class="card-body"><div class="note" style="margin-bottom:10px">Signed in as ' + esc(S.boot.me.email) + '.</div><button class="btn" onclick="signOutHere()">Sign out on this device</button></div>';
+  $('view').appendChild(c);
+}
+function renderSettings() {
+  var p = S.prefs, owner = S.boot.me.email === S.boot.owner;
+  $('view').innerHTML = '<div class="page-head"><h1>Settings</h1></div>' +
+    '<section class="card" aria-label="Appearance"><div class="card-head plain">' + ic('sun') + '<h2>Appearance</h2></div><div class="card-body" style="padding:0">' +
+      '<div class="set"><div class="t">Theme</div><div class="d">System follows your phone or computer.</div>' + seg('theme', [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'monitor']]) + '</div>' +
+      '<div class="set"><div class="t">Text size</div><div class="d">Make everything a little bigger.</div>' + seg('textSize', [['standard', 'Standard'], ['large', 'Large']]) + '</div>' +
+      '<div class="set"><div class="t">Clock</div><div class="d">How times show, like 6:00 PM or 18:00.</div>' + seg('clock', [['12', '12-hour'], ['24', '24-hour']]) + '</div>' +
+    '</div></section>' +
+    '<section class="card" aria-label="To-Dos"><div class="card-head plain">' + ic('tasks') + '<h2>To-Dos</h2></div><div class="card-body" style="padding:0">' +
+      '<div class="set"><div class="t">Tasks page opens to</div><div class="d">You can still switch while you\'re there.</div>' + seg('taskView', [['all', 'Everyone\'s'], ['mine', 'Just mine']]) + '</div>' +
+      '<div class="set switchrow"><div><div class="t">Show completed to-dos</div><div class="d">Done items stay for two weeks.</div></div>' + sw('showDone', 'Show completed to-dos', p.showDone) + '</div>' +
+    '</div></section>' +
+    '<section class="card" aria-label="Docs settings"><div class="card-head plain">' + ic('folder') + '<h2>Docs</h2></div><div class="card-body" style="padding:0">' +
+      '<div class="set"><div class="t">Docs on Home</div><div class="d">Star a doc from its page or its details.</div>' + seg('docsOrder', [['default', 'Default order'], ['starred', 'Starred first']]) + '</div>' +
+    '</div></section>' +
+    '<section class="card" aria-label="Notifications"><div class="card-head plain">' + ic('bell') + '<h2>Notifications</h2></div><div class="card-body" style="padding:0">' +
+      '<div class="set switchrow"><div><div class="t">Email me when someone tags or assigns me</div><div class="d">' +
+        (S.boot.mentionEmails ? 'Tags always show under the bell too.' : 'Household emails are off right now, so tags show only under the bell.') + '</div></div>' + sw('emailMe', 'Email me when tagged', p.emailMe) + '</div>' +
+    '</div></section>' +
+    (owner ? '<section class="card" aria-label="Household"><div class="card-head plain">' + ic('home') + '<h2>Household</h2></div><div class="card-body" style="padding:0">' +
+      '<div class="set switchrow"><div><div class="t">Send tag and assignment emails</div><div class="d">Only you see this. Emails go from the Gmail of whoever tags.</div></div>' +
+      '<button type="button" class="switch" role="switch" aria-label="Household emails" aria-checked="' + !!S.boot.mentionEmails + '" onclick="toggleEmails()"></button></div>' +
+      '<a class="menu-item set" href="' + esc(S.boot.folderUrl) + '" target="_blank" rel="noopener">' + ic('folder') + 'Family folder in Google Drive</a>' +
+      '<a class="menu-item set" href="' + esc(S.boot.sheetUrl) + '" target="_blank" rel="noopener">' + ic('sheet') + 'People and lists sheet</a>' +
+    '</div></section>' : '') +
+    '<div class="note" style="text-align:center;margin:18px 0 6px"><svg width="56" height="28" aria-hidden="true" style="color:var(--logo-ink)"><use href="#emblem"/></svg><br>Homestead · Your home. Together.</div>';
+}
+function setPref(key, val, quiet) {
+  S.prefs[key] = val;
+  applyLook(S.prefs);
+  if (key === 'taskView') S.filter.who = null;
+  render();
+  var o = {}; o[key] = val;
+  call('savePrefs', o).then(function (p) { S.prefs = p; applyLook(p); if (!quiet) toast('Saved.'); }).catch(fail);
+}
+function toggleEmails() {
+  var on = !S.boot.mentionEmails;
+  call('setMentionEmails', on).then(function () { S.boot.mentionEmails = on; render(); toast(on ? 'Household emails are on.' : 'Household emails are off.'); }).catch(fail);
+}
+
+/* ---------- header menus ---------- */
+$('bell').onclick = function () {
+  var ms = S.boot ? S.boot.mentions : [];
+  openSheet('<h3>Notifications</h3>' + (ms.length ? ms.slice(0, 20).map(function (m, i) {
+    return '<div class="row" role="button" tabindex="0" onclick="openMention(' + i + ')">' + av(m.from, 34) + '<div class="main"><div class="name"' + (m.unseen ? ' style="font-weight:600"' : '') + '>' +
+      esc(firstName(m.from)) + ' · ' + esc(m.title) + '</div><div class="meta">' + rich(m.snippet) + '</div></div>' + (m.unseen ? '<span class="ev-dot" role="img" aria-label="New"></span>' : '') + '</div>';
+  }).join('') + '<div class="btns"><button class="btn soft" onclick="seenMentions()">Mark all read</button></div>' : '<div class="empty">Nothing new. When someone tags or assigns you, it shows here.</div>'));
+};
+$('more').onclick = function () {
+  if (!S.boot) return;
+  openSheet('<h3>More</h3>' +
+    '<button class="menu-item" onclick="go(\'schedule\')">' + ic('calendar') + 'Schedule</button>' +
+    '<button class="menu-item" onclick="go(\'settings\')">' + ic('settings') + 'Settings</button>' +
+    '<a class="menu-item" href="' + esc(S.boot.calendarUrl) + '" target="_blank" rel="noopener">' + ic('external') + 'Family calendar in Google Calendar</a>' +
+    '<a class="menu-item" href="' + esc(S.boot.folderUrl) + '" target="_blank" rel="noopener">' + ic('external') + 'Family folder in Google Drive</a>' +
+    '<button class="menu-item" onclick="closeSheet();refresh()">' + ic('refresh') + 'Refresh</button>');
+};
+function seenMentions() { S.boot.mentions.forEach(function (m) { m.unseen = false; }); closeSheet(); render(); call('markMentionsSeen').catch(fail); }
+function openMention(i) {
+  var m = S.boot.mentions[i]; m.unseen = false; render();
+  if (m.itemType === 'todo') { var t = todoById(m.itemId); if (t) return todoSheet(t); closeSheet(); return toast('That to-do is done or gone.'); }
+  if (m.itemType === 'page') return openPage(m.itemId);
+  if (m.itemType === 'file') return fileSheet({ id: m.itemId, name: m.title, url: 'https://drive.google.com/open?id=' + encodeURIComponent(m.itemId), note: '' });
+  var e = eventById(m.itemId); if (e) return eventView(e); go('schedule');
+}
+
+/* ---------- @mention picker ---------- */
+function mentionize(el) {
+  if (!el) return;
+  var pop = null, matches = [], idx = 0;
+  function close() { if (pop) { pop.remove(); pop = null; } }
+  function pick(p) {
+    var pos = el.selectionStart, before = el.value.slice(0, pos), after = el.value.slice(pos);
+    before = before.replace(/@([A-Za-z0-9]*)$/, '@' + p.name + ' ');
+    el.value = before + after; el.focus(); el.setSelectionRange(before.length, before.length); close();
+  }
+  el.addEventListener('input', function () {
+    var m = el.value.slice(0, el.selectionStart).match(/(^|\s)@([A-Za-z0-9]*)$/);
+    if (!m) return close();
+    var q = m[2].toLowerCase();
+    matches = S.boot.people.filter(function (p) { return p.name.toLowerCase().indexOf(q) === 0 || p.handle.indexOf(q) === 0; });
+    if (q && 'everyone'.indexOf(q) === 0) matches.push({ name: 'everyone', handle: 'everyone', email: '' });
+    if (!matches.length) return close();
+    idx = 0;
+    if (!pop) { pop = document.createElement('div'); pop.className = 'mpop'; pop.setAttribute('role', 'listbox'); el.parentNode.appendChild(pop); }
+    pop.innerHTML = matches.map(function (p, i) { return '<div role="option" class="' + (i === 0 ? 'sel' : '') + '" data-i="' + i + '">' + (p.email ? av(p.email, 28) : ic('family')) + esc(p.name) + '</div>'; }).join('');
+    pop.querySelectorAll('div').forEach(function (d) { d.onmousedown = function (ev) { ev.preventDefault(); pick(matches[+d.getAttribute('data-i')]); }; });
+  });
+  el.addEventListener('keydown', function (ev) {
+    if (!pop) return;
+    if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); pick(matches[idx]); }
+    else if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault(); idx = (idx + (ev.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length;
+      pop.querySelectorAll('div').forEach(function (d, i) { d.classList.toggle('sel', i === idx); });
+    } else if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+  });
+  el.addEventListener('blur', function () { setTimeout(close, 150); });
+}
+
+/* ---------- sheet ---------- */
+var lastFocus = null;
+function openSheet(html) {
+  lastFocus = document.activeElement;
+  $('sheet').innerHTML = '<div class="sheet-top" id="sheetTop"><div class="grab" aria-hidden="true"></div>' +
+    '<button type="button" class="sheet-x" onclick="closeSheet()" aria-label="Close">' + ic('x') + '</button></div>' + html;
+  $('sheet').scrollTop = 0;
+  $('scrim').style.display = 'block';
+  requestAnimationFrame(function () { $('sheet').classList.add('open'); });
+}
+function closeSheet() {
+  if (!$('sheet').classList.contains('open')) return;
+  $('sheet').classList.remove('open'); $('scrim').style.display = 'none';
+  if (lastFocus && lastFocus.focus && document.body.contains(lastFocus)) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+}
+$('scrim').onclick = closeSheet;
+/* pull the sheet down to close it: from its top bar, or anywhere once it's scrolled to the top */
+(function () {
+  var sh = $('sheet'), y0 = null, dy = 0, fromTop = false;
+  sh.addEventListener('touchstart', function (e) {
+    if (!sh.classList.contains('open') || e.touches.length !== 1) return;
+    fromTop = !!(e.target.closest && e.target.closest('#sheetTop'));
+    var editing = e.target.closest && e.target.closest('input,textarea,select,[contenteditable],.mpop');
+    if (!fromTop && (sh.scrollTop > 0 || editing)) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0;
+  }, { passive: true });
+  sh.addEventListener('touchmove', function (e) {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0) { if (!fromTop) y0 = null; dy = 0; sh.style.transform = ''; return; }
+    if (!fromTop && sh.scrollTop > 0) return;
+    sh.classList.add('dragging'); sh.style.transform = 'translateY(' + dy + 'px)';
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  sh.addEventListener('touchend', function () {
+    if (y0 === null) return;
+    sh.classList.remove('dragging'); sh.style.transform = '';
+    if (dy > 90) closeSheet();
+    y0 = null; dy = 0;
+  });
+})();
+function armDelete(btn, label) {
+  if (btn._armed) return true;
+  var was = btn.textContent;
+  btn._armed = true; btn.textContent = label || 'Tap again to delete';
+  setTimeout(function () { btn._armed = false; btn.textContent = was; }, 4000);
+  return false;
+}
+
+/* ---------- start ---------- */
+function load() {
+  if (!hsKey()) { showSignIn(); return Promise.resolve(); }
+  return call('getBootstrap').then(function (b) {
+    S.boot = b; S.prefs = b.prefs || {}; applyLook(S.prefs);
+    go(S.tab);
+  }).catch(function (e) {
+    if (!hsKey()) return;
+    $('view').innerHTML = '<section class="card" style="margin-top:30px"><div class="card-head plain">' + ic('home') + '<h2>Can\'t open Homestead yet</h2></div><div class="card-body"><div class="empty">' +
+      esc((e && e.message || '').replace(/^(Exception|Error): /, '')) + '</div></div></section>';
+  });
+}
+function refresh() { S.files = null; load().then(function () { if (S.boot) toast('Up to date.'); }); }
+_renderSettings = renderSettings; renderSettings = renderSettingsSite;
+load();
+</script>
+</body>
+</html>
