@@ -300,6 +300,9 @@
   .mpop div.sel { background: var(--nav-sel); }
   .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
     background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: var(--r-control); font-size: .92rem; display: none; max-width: 90vw; }
+  .toast-act { margin-left: 10px; background: none; border: 0; color: var(--bg); font: inherit; font-weight: 700; text-decoration: underline; padding: 4px 2px; cursor: pointer; }
+  .toolbar .ur { font-size: 1.05rem; }
+  .toolbar button:disabled { opacity: .4; }
   .loading { text-align: center; padding: 70px 20px; color: var(--text-2); }
   .loading svg { width: 92px; height: 46px; color: var(--logo-ink); display: block; margin: 0 auto 12px; }
 </style>
@@ -458,7 +461,15 @@ function fail(e) { toast((e && e.message) ? e.message.replace(/^(Exception|Error
 /* ---------- helpers ---------- */
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function toast(msg) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 3000); }
+function toast(msg, act) {
+  var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h);
+  if (act) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'toast-act'; b.textContent = act.label;
+    b.onclick = function () { t.style.display = 'none'; clearTimeout(t._h); act.run(); };
+    t.appendChild(document.createTextNode(' ')); t.appendChild(b);
+  }
+  t._h = setTimeout(function () { t.style.display = 'none'; }, act ? 9000 : 3000);
+}
 function person(email) {
   var list = S.boot ? S.boot.people : [];
   for (var i = 0; i < list.length; i++) if (list[i].email === email) return Object.assign({ idx: i }, list[i]);
@@ -903,6 +914,7 @@ function renderEditor() {
     '<span class="note" id="edState" style="margin:0" aria-live="polite"></span><button class="btn" id="edSave">' + (draft ? 'Save draft' : 'Save changes') + '</button></div>' +
     '<div class="doc"><label class="sr" for="edTitle">Title</label><input type="text" id="edTitle" class="doc-title-in" placeholder="Title" value="' + esc(d.title) + '">' +
     '<div class="toolbar" role="toolbar" aria-label="Formatting">' +
+      '<button type="button" class="ur" id="edUndo" aria-label="Undo" title="Undo" disabled>&#8630;</button><button type="button" class="ur" id="edRedo" aria-label="Redo" title="Redo" disabled>&#8631;</button>' +
       '<button type="button" data-cmd="h" aria-label="Heading">H</button><button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button>' +
       '<button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="insertUnorderedList" aria-label="Bulleted list">&bull; List</button>' +
       '<button type="button" data-cmd="insertOrderedList" aria-label="Numbered list">1. List</button><button type="button" data-cmd="table" aria-label="Add a table">Table</button>' +
@@ -911,6 +923,35 @@ function renderEditor() {
     '<div class="mwrap"><div id="edBody" class="doc-body editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document text" data-ph="Start writing. Type @ to tag someone.">' + cleanDoc(d.html, false) + '</div></div>' +
     '</div></div>';
   var body = $('edBody'), title = $('edTitle');
+  var orig = { h: d.html || '', t: d.title || '' }, hist = [{ h: body.innerHTML, t: title.value }], hi = 0, snapT = null, applying = false;
+  function urState() { var u = $('edUndo'), r = $('edRedo'); if (!u || !r) return; u.disabled = hi <= 0; r.disabled = hi >= hist.length - 1; }
+  function snap() {
+    clearTimeout(snapT);
+    var cur = { h: body.innerHTML, t: title.value }, last = hist[hi];
+    if (last && last.h === cur.h && last.t === cur.t) return;
+    hist = hist.slice(0, hi + 1); hist.push(cur); if (hist.length > 200) hist.shift(); hi = hist.length - 1; urState();
+  }
+  function snapSoon() { if (applying) return; clearTimeout(snapT); snapT = setTimeout(snap, 450); }
+  function stepTo(i) {
+    if (i < 0 || i >= hist.length) return;
+    hi = i; applying = true; body.innerHTML = hist[i].h; title.value = hist[i].t;
+    setTimeout(function () { applying = false; }, 0);
+    try { body.focus(); var r = document.createRange(); r.selectNodeContents(body); r.collapse(false); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {}
+    urState(); changed(true);
+  }
+  function undo() { snap(); stepTo(hi - 1); }
+  function redo() { snap(); stepTo(hi + 1); }
+  ['edUndo', 'edRedo'].forEach(function (id) { $(id).onmousedown = function (ev) { ev.preventDefault(); }; });
+  $('edUndo').onclick = undo; $('edRedo').onclick = redo;
+  try { new MutationObserver(snapSoon).observe(body, { childList: true, subtree: true, characterData: true, attributes: true }); } catch (e) {}
+  title.addEventListener('input', snapSoon);
+  [body, title].forEach(function (el) {
+    el.addEventListener('keydown', function (ev) {
+      var k = String(ev.key || '').toLowerCase(), mod = ev.metaKey || ev.ctrlKey;
+      if (mod && k === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); }
+      else if (mod && ((k === 'z' && ev.shiftKey) || k === 'y')) { ev.preventDefault(); redo(); }
+    });
+  });
   function save(quiet) {
     if (saving) return saving;
     $('edState').textContent = 'Saving...';
@@ -919,20 +960,26 @@ function renderEditor() {
     }).catch(function (e) { saving = null; $('edState') && ($('edState').textContent = ''); fail(e); throw e; });
     return saving;
   }
-  function changed() { dirty = true; $('edState').textContent = ''; if (draft) { clearTimeout(timer); timer = setTimeout(function () { if (S.page === P && P.mode === 'edit') save(true).catch(function () {}); }, 2500); } }
+  function changed(fromHistory) { if (fromHistory !== true) snapSoon(); dirty = true; $('edState').textContent = ''; if (draft) { clearTimeout(timer); timer = setTimeout(function () { if (S.page === P && P.mode === 'edit') save(true).catch(function () {}); }, 2500); } }
   body.addEventListener('input', changed); title.addEventListener('input', changed);
-  $('edSave').onclick = function () { var btn = this; btn.disabled = true; clearTimeout(timer); save().then(function () { P.mode = 'view'; renderPage(); }).catch(function () { btn.disabled = false; }); };
+  function offerUndo(before) {
+    if (before.h === (P.data.html || '') && before.t === P.data.title) return;
+    toast('Saved.', { label: 'Undo', run: function () {
+      call('savePage', d.id, before.t, before.h).then(function (pg) { P.data = pg; if (S.page === P && P.mode === 'view') renderPage(); toast('Back to how it was.'); }).catch(fail);
+    } });
+  }
+  $('edSave').onclick = function () { var btn = this; btn.disabled = true; clearTimeout(timer); save().then(function () { P.mode = 'view'; renderPage(); offerUndo(orig); }).catch(function () { btn.disabled = false; }); };
   $('edCancel').onclick = function () {
     clearTimeout(timer);
-    if (draft && dirty) return save().then(function () { P.mode = 'view'; renderPage(); }).catch(function () {});
+    if (draft && dirty) return save().then(function () { P.mode = 'view'; renderPage(); offerUndo(orig); }).catch(function () {});
     P.mode = 'view'; renderPage();
   };
   var saved = null;
   function cell() { var s = window.getSelection(); var n = s && s.anchorNode; while (n && n !== body) { if (n.nodeName === 'TD' || n.nodeName === 'TH') return n; n = n.parentNode; } return null; }
-  document.querySelectorAll('.toolbar button').forEach(function (b) {
+  document.querySelectorAll('.toolbar button[data-cmd]').forEach(function (b) {
     b.onmousedown = function (ev) { ev.preventDefault(); };
     b.onclick = function () {
-      var cmd = b.getAttribute('data-cmd'); body.focus();
+      var cmd = b.getAttribute('data-cmd'); snap(); body.focus();
       if (cmd === 'h') { var blk = (document.queryCommandValue('formatBlock') || '').toLowerCase(); document.execCommand('formatBlock', false, blk === 'h2' ? 'p' : 'h2'); }
       else if (cmd === 'table') document.execCommand('insertHTML', false, '<table><tbody><tr><th><br></th><th><br></th><th><br></th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table><p><br></p>');
       else if (cmd === 'row' || cmd === 'col') {
