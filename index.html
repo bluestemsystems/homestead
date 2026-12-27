@@ -430,7 +430,7 @@ function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   if (!hsKey()) { showSignIn(); return Promise.reject(new Error('Please sign in.')); }
   return post_({ fn: fn, args: args, k: hsKey() }).then(function (r) {
-    if (r.signIn) { hsSetKey(''); showSignIn(); throw new Error(r.error || 'Please sign in again.'); }
+    if (r.signIn) { hsSetKey(''); try { localStorage.removeItem('homestead-boot'); } catch (e) {} S.boot = null; showSignIn(); throw new Error(r.error || 'Please sign in again.'); }
     if (!r.ok) throw new Error(r.error || 'Something went wrong. Try again.');
     return r.result;
   });
@@ -455,7 +455,7 @@ function showSignIn(msg) {
     }).catch(function (e) { showSignIn(e.message); });
   };
 }
-function signOutHere() { hsSetKey(''); S.boot = null; showSignIn(); }
+function signOutHere() { hsSetKey(''); try { localStorage.removeItem('homestead-boot'); } catch (e) {} S.boot = null; showSignIn(); }
 function fail(e) { toast((e && e.message) ? e.message.replace(/^(Exception|Error): /, '') : 'Something went wrong. Try again.'); }
 
 /* ---------- helpers ---------- */
@@ -538,7 +538,7 @@ $('nav').innerHTML = NAV.map(function (t) { return '<button data-tab="' + t[0] +
 $('nav').querySelectorAll('button').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-tab')); }; });
 $('bellIcon').innerHTML = ic('bell'); $('moreIcon').innerHTML = ic('more');
 function go(tab) {
-  S.tab = tab; closeSheet();
+  S.tab = tab; S.navs = (S.navs || 0) + 1; closeSheet();
   $('nav').querySelectorAll('button').forEach(function (b) {
     var on = b.getAttribute('data-tab') === tab; b.classList.toggle('on', on);
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -594,7 +594,7 @@ function renderHome() {
   var pri = openTodos().filter(function (t) { return t.list === 'Priority'; });
   var mine = pri.filter(function (t) { return t.assignees.indexOf(me) >= 0; }).sort(sortTodos);
   var rest = pri.filter(function (t) { return t.assignees.indexOf(me) < 0; }).sort(sortTodos);
-  var top = mine.concat(rest).slice(0, 8);
+  var top = mine.concat(rest).slice(0, 6);
   var files = homeDocs();
   var evs = upcoming(14).slice(0, 4);
   var pane = S.homePane || 0;
@@ -635,10 +635,10 @@ function homeDocs() {
   var list = S.boot.files ? S.boot.files.files.slice() : [];
   var stars = S.boot.stars || [], ids = stars.map(function (x) { return x.id; });
   list.forEach(function (f) { f.starred = ids.indexOf(f.id) >= 0; });
-  if (S.prefs.docsOrder !== 'starred') return list.slice(0, 8);
+  if (S.prefs.docsOrder !== 'starred') return list.slice(0, 6);
   var here = {}; list.forEach(function (f) { here[f.id] = f; });
   var first = stars.map(function (x) { return here[x.id] || Object.assign({ starred: true, modified: '' }, x); });
-  return first.concat(list.filter(function (f) { return ids.indexOf(f.id) < 0; })).slice(0, 10);
+  return first.concat(list.filter(function (f) { return ids.indexOf(f.id) < 0; })).slice(0, 6);
 }
 function homeFileRow(x) {
   return '<div class="row" role="button" tabindex="0" onclick="' + (x.isFolder ? 'S.folderId=\'' + esc(x.id) + '\';S.files=null;go(\'files\')' : 'openItem(homeFile(\'' + esc(x.id) + '\'))') + '">' +
@@ -688,10 +688,10 @@ function renderTasks() {
   $('view').innerHTML = html;
   $('fWho').value = f.who;
 }
-function toggleTodo(id) {
+function toggleTodo(id, quiet) {
   var t = todoById(id); if (!t) return;
   t.done = !t.done; t.doneBy = S.boot.me.email; render();
-  call('setTodoDone', id, t.done).then(function (saved) { replaceTodo(saved); refreshEvents(); })
+  call('setTodoDone', id, t.done).then(function (saved) { replaceTodo(saved); refreshEvents(); if (!quiet) toast(saved.done ? 'Marked done.' : 'Marked not done.', { label: 'Undo', run: function () { toggleTodo(id, true); } }); })
     .catch(function (e) { t.done = !t.done; render(); fail(e); });
 }
 function replaceTodo(saved) {
@@ -725,17 +725,28 @@ function todoSheet(t, defList) {
     b.onclick = function () { var e = b.getAttribute('data-email'), i = sel.indexOf(e); if (i >= 0) sel.splice(i, 1); else sel.push(e); b.setAttribute('aria-pressed', i < 0); };
   });
   mentionize($('tNotes')); mentionize($('tTitle'));
+  var prev = isNew ? null : { id: t.id, title: t.title, notes: t.notes, list: t.list, assignees: t.assignees.slice(), due: t.due, time: t.time };
   $('tSave').onclick = function () {
     var btn = this; btn.disabled = true;
     call('saveTodo', { id: t.id || '', title: $('tTitle').value, notes: $('tNotes').value, list: $('tNewList').value.trim() || $('tList').value,
       assignees: sel, due: $('tDue').value, time: $('tTime').value })
-      .then(function (saved) { replaceTodo(saved); closeSheet(); toast('Saved.'); refreshEvents(); })
+      .then(function (saved) {
+        replaceTodo(saved); closeSheet(); refreshEvents();
+        toast(isNew ? 'Added.' : 'Saved.', { label: 'Undo', run: function () {
+          if (isNew) call('deleteTodo', saved.id).then(function () { S.boot.todos = S.boot.todos.filter(function (x) { return x.id !== saved.id; }); render(); refreshEvents(); toast('Taken back off the list.'); }).catch(fail);
+          else call('saveTodo', prev).then(function (back) { replaceTodo(back); refreshEvents(); toast('Back to how it was.'); }).catch(fail);
+        } });
+      })
       .catch(function (e) { btn.disabled = false; fail(e); });
   };
   if (!isNew) {
     $('tDel').onclick = function () {
       if (!armDelete(this)) return;
-      call('deleteTodo', t.id).then(function () { S.boot.todos = S.boot.todos.filter(function (x) { return x.id !== t.id; }); closeSheet(); render(); refreshEvents(); }).catch(fail);
+      var gone = JSON.parse(JSON.stringify(t));
+      call('deleteTodo', t.id).then(function () {
+        S.boot.todos = S.boot.todos.filter(function (x) { return x.id !== t.id; }); closeSheet(); render(); refreshEvents();
+        toast('Deleted.', { label: 'Undo', run: function () { call('restoreTodo', gone).then(function (back) { replaceTodo(back); refreshEvents(); toast('Put back.'); }).catch(fail); } });
+      }).catch(fail);
     };
     loadComments('todo', t.id, t.title);
   } else setTimeout(function () { if ($('tTitle')) $('tTitle').focus(); }, 250);
@@ -1370,18 +1381,34 @@ function armDelete(btn, label) {
 }
 
 /* ---------- start ---------- */
+// Speed: show what this device saw last time right away, then swap in fresh data when it arrives.
+function bootCache(b) {
+  try {
+    if (b === undefined) { var v = JSON.parse(localStorage.getItem('homestead-boot') || 'null'); return v && v.boot ? v.boot : null; }
+    if (b === null) localStorage.removeItem('homestead-boot');
+    else localStorage.setItem('homestead-boot', JSON.stringify({ at: Date.now(), boot: b }));
+  } catch (e) { return null; }
+}
 function load() {
   if (!hsKey()) { showSignIn(); return Promise.resolve(); }
+  var shown = false, navs = S.navs || 0;
+  if (!S.boot) {
+    var old = bootCache();
+    if (old) { S.boot = old; S.prefs = old.prefs || {}; S.stale = true; applyLook(S.prefs); go(S.tab); shown = true; navs = S.navs || 0; }
+  }
   return call('getBootstrap').then(function (b) {
-    S.boot = b; S.prefs = b.prefs || {}; applyLook(S.prefs);
-    go(S.tab);
+    var who = S.boot && S.boot.me && S.boot.me.email;
+    S.boot = b; S.prefs = b.prefs || {}; S.stale = false; applyLook(S.prefs); bootCache(b);
+    if (!shown || who !== b.me.email) go(S.tab);
+    else if ((S.navs || 0) === navs && !$('sheet').classList.contains('open') && S.tab !== 'page') render();
   }).catch(function (e) {
     if (!hsKey()) return;
+    if (shown && S.boot) { toast('Showing what was here last time. ' + String(e && e.message || '').replace(/^(Exception|Error): /, '')); return; }
     $('view').innerHTML = '<section class="card" style="margin-top:30px"><div class="card-head plain">' + ic('home') + '<h2>Can\'t open Homestead yet</h2></div><div class="card-body"><div class="empty">' +
       esc((e && e.message || '').replace(/^(Exception|Error): /, '')) + '</div></div></section>';
   });
 }
-function refresh() { S.files = null; load().then(function () { if (S.boot) toast('Up to date.'); }); }
+function refresh() { S.files = null; var go2 = function () { load().then(function () { if (S.boot) toast('Up to date.'); }); }; call('freshDocs').then(go2, go2); }
 _renderSettings = renderSettings; renderSettings = renderSettingsSite;
 load();
 </script>
