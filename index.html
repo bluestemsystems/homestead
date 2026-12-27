@@ -418,6 +418,12 @@ if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if
 var HS = { api: "https://script.google.com/macros/s/AKfycbzScYDrK1vGmx5t3AvRLYtyGhnj7hXIhqo74VewiEFFPl-9fdkbeGnk-qrsmXYY9tMq5Q/exec", login: "https://script.google.com/macros/s/AKfycbz9vZk6g_b8F7pF2GUNjVrb5HFOPjq3-0Mk6hzvx8xwHLLOAo_yOq1uV4ibRsL_xRMZ8A/exec", site: "https://bluestemsystems.github.io/homestead/" };
 function hsKey() { try { return localStorage.getItem('homestead-key') || ''; } catch (e) { return ''; } }
 function hsSetKey(k) { try { if (k) localStorage.setItem('homestead-key', k); else localStorage.removeItem('homestead-key'); } catch (e) {} }
+function hsDb(fn) { // a tiny store the alert helper (sw.js) can read
+  try { var r = indexedDB.open('homestead', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+    r.onsuccess = function () { try { fn(r.result.transaction('kv', 'readwrite').objectStore('kv')); } catch (e) {} }; } catch (e) {}
+}
+function hsMirror() { var k = hsKey(); hsDb(function (st) { if (k) st.put({ api: HS.api, key: k }, 'cfg'); else st.delete('cfg'); }); }
+hsMirror();
 (function () { // a key handed back by the sign-in page
   var m = /[#&]k=([^&]+)/.exec(location.hash || '');
   if (m) { hsSetKey(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search); }
@@ -451,11 +457,11 @@ function showSignIn(msg) {
     if (c.length !== 6) { toast('The code has 6 numbers.'); return; }
     post_({ fn: 'redeemCode', args: [c] }).then(function (r) {
       if (!r.ok || !r.result || !r.result.k) { showSignIn('That code didn\'t work. Codes last 10 minutes and work once. Try signing in again.'); return; }
-      hsSetKey(r.result.k); load();
+      hsSetKey(r.result.k); hsMirror(); load();
     }).catch(function (e) { showSignIn(e.message); });
   };
 }
-function signOutHere() { hsSetKey(''); try { localStorage.removeItem('homestead-boot'); } catch (e) {} S.boot = null; showSignIn(); }
+function signOutHere() { hsPushOff(true); hsSetKey(''); hsMirror(); try { localStorage.removeItem('homestead-boot'); } catch (e) {} S.boot = null; showSignIn(); }
 function fail(e) { toast((e && e.message) ? e.message.replace(/^(Exception|Error): /, '') : 'Something went wrong. Try again.'); }
 
 /* ---------- helpers ---------- */
@@ -559,11 +565,13 @@ document.addEventListener('keydown', function (e) {
 function cardHead(icon, title, action) {
   return '<button class="card-head" onclick="' + action + '">' + ic(icon) + '<h2>' + esc(title) + '</h2>' + ic('chevron', 'Open ' + title) + '</button>';
 }
+var REPEAT_NAMES = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year' };
 function taskRow(t, compact) {
-  var meta = [];
+  var meta = [], mine = compact === 'mine';
   if (t.due) meta.push(dueTag(t));
-  if (!compact && t.list) meta.push('<span>' + esc(t.list) + '</span>');
-  if (compact && t.assignees.length) meta.push('<span>' + esc(t.assignees.map(firstName).join(', ')) + '</span>');
+  if (t.repeat) meta.push('<span title="Repeats">↻ ' + esc(REPEAT_NAMES[t.repeat] || '') + '</span>');
+  if ((!compact || mine) && t.list) meta.push('<span>' + esc(t.list) + '</span>');
+  if (compact && !mine && t.assignees.length) meta.push('<span>' + esc(t.assignees.map(firstName).join(', ')) + '</span>');
   return '<div class="row' + (t.done ? ' done' : '') + '" role="button" tabindex="0" aria-label="Open ' + esc(t.title) + '" onclick="todoSheet(todoById(\'' + t.id + '\'))">' +
     '<button class="box' + (t.done ? ' on' : '') + '" role="checkbox" aria-checked="' + t.done + '" aria-label="' + (t.done ? 'Completed: ' : 'Mark done: ') + esc(t.title) + '" onclick="event.stopPropagation();toggleTodo(\'' + t.id + '\')">' + (t.done ? ic('check') : '') + '</button>' +
     '<div class="main"><div class="name">' + rich(t.title) + '</div>' + (meta.length ? '<div class="meta">' + meta.join('') + '</div>' : '') + '</div>' +
@@ -597,6 +605,7 @@ function renderHome() {
   var top = mine.concat(rest).slice(0, 6);
   var files = homeDocs();
   var evs = upcoming(14).slice(0, 4);
+  var myList = myTodos().slice(0, 6);
   var pane = S.homePane || 0;
   $('view').innerHTML =
     '<div class="hello"><h1>' + (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + esc(S.boot.me.name) + '</h1><p>Here\'s what\'s happening at home.</p></div>' +
@@ -613,6 +622,8 @@ function renderHome() {
         '<div class="card-foot"><button class="btn soft wide" onclick="go(\'files\')">' + ic('folderPlus') + 'Browse Docs</button></div></section>' +
     '</div><div class="dots" aria-hidden="true"><span class="' + (pane === 0 ? 'on' : '') + '"></span><span class="' + (pane === 1 ? 'on' : '') + '"></span></div>' +
     '<div class="grid">' +
+      '<section class="card full compact" aria-label="My To-Dos">' + cardHead('tasks', 'My To-Dos', "S.filter.list='all';S.filter.who=S.boot.me.email;go('tasks')") +
+        '<div class="card-body">' + (myList.length ? myList.map(function (t) { return taskRow(t, 'mine'); }).join('') : '<div class="empty">Nothing assigned to you or tagged with your name.</div>') + '</div></section>' +
       '<section class="card full" aria-label="Schedule">' + cardHead('calendar', 'Schedule', "go('schedule')") +
         '<div class="card-body">' + (evs.length ? evs.map(eventRow).join('') : '<div class="empty">A little breathing room. Nothing scheduled yet.</div>') + '</div>' +
         '<svg class="land" viewBox="0 0 420 170" aria-hidden="true"><use href="#landscape"/></svg></section>' +
@@ -622,6 +633,19 @@ function renderHome() {
   sl.addEventListener('scroll', function () {
     clearTimeout(sl._t);
     sl._t = setTimeout(function () { var i = sl.clientWidth ? Math.round(sl.scrollLeft / sl.clientWidth) : 0; if (i !== S.homePane) markPane(i); }, 60);
+  });
+}
+/** To-dos assigned to you or tagging you (@name or @everyone), soonest due first; undated last. */
+function myTodos() {
+  var me = S.boot.me.email, p = person(me);
+  var names = [String(p.name || '').toLowerCase(), String(p.handle || '').toLowerCase(), 'everyone', 'all'].filter(String);
+  return openTodos().filter(function (t) {
+    if (t.assignees.indexOf(me) >= 0) return true;
+    var tags = ((t.title || '') + ' ' + (t.notes || '')).toLowerCase().match(/@([a-z0-9]+)/g) || [];
+    return tags.some(function (x) { return names.indexOf(x.slice(1)) >= 0; });
+  }).sort(function (a, b) {
+    var ka = (a.due || '9999-99-99') + (a.time || '99:99'), kb = (b.due || '9999-99-99') + (b.time || '99:99');
+    return ka < kb ? -1 : ka > kb ? 1 : String(a.title).localeCompare(String(b.title));
   });
 }
 function markPane(i) {
@@ -691,7 +715,14 @@ function renderTasks() {
 function toggleTodo(id, quiet) {
   var t = todoById(id); if (!t) return;
   t.done = !t.done; t.doneBy = S.boot.me.email; render();
-  call('setTodoDone', id, t.done).then(function (saved) { replaceTodo(saved); refreshEvents(); if (!quiet) toast(saved.done ? 'Marked done.' : 'Marked not done.', { label: 'Undo', run: function () { toggleTodo(id, true); } }); })
+  call('setTodoDone', id, t.done).then(function (saved) {
+    if (saved.removedNext) S.boot.todos = S.boot.todos.filter(function (x) { return x.id !== saved.removedNext; });
+    var nx = saved.next; delete saved.next;
+    if (nx) replaceTodo(nx);
+    var nextDue = nx ? nx.due : '';
+    replaceTodo(saved); refreshEvents();
+    if (!quiet) toast(saved.done ? (nextDue ? 'Done. The next one is due ' + prettyDay(nextDue) + '.' : 'Marked done.') : 'Marked not done.', { label: 'Undo', run: function () { toggleTodo(id, true); } });
+  })
     .catch(function (e) { t.done = !t.done; render(); fail(e); });
 }
 function replaceTodo(saved) {
@@ -713,23 +744,24 @@ function todoSheet(t, defList) {
       return '<button type="button" aria-pressed="' + (sel.indexOf(p.email) >= 0) + '" data-email="' + esc(p.email) + '">' + av(p.email, 28) + esc(p.name) + '</button>';
     }).join('') + '</div>' +
     '<div class="two"><div><label for="tDue">Due</label><input type="date" id="tDue" value="' + esc(t.due) + '"></div><div><label for="tTime">Time (optional)</label><input type="time" id="tTime" value="' + esc(t.time) + '"></div></div>' +
+    '<label for="tRepeat">Repeat</label><select id="tRepeat"><option value="">Doesn\'t repeat</option>' + Object.keys(REPEAT_NAMES).map(function (k) { return '<option value="' + k + '"' + (t.repeat === k ? ' selected' : '') + '>' + REPEAT_NAMES[k] + '</option>'; }).join('') + '</select>' +
     '<label for="tList">List</label><select id="tList">' + S.boot.lists.map(function (l) { return '<option' + (l === t.list ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') +
       (S.boot.lists.indexOf(t.list) < 0 && t.list ? '<option selected>' + esc(t.list) + '</option>' : '') + '</select>' +
     '<input type="text" id="tNewList" placeholder="Or type a new list name" aria-label="New list name" style="margin-top:8px">' +
     '<label for="tNotes">Notes (type @ to tag someone)</label><div class="mwrap"><textarea id="tNotes" placeholder="Details, links, @name...">' + esc(t.notes) + '</textarea></div>' +
     '<div class="btns">' + (isNew ? '' : '<button class="btn danger" id="tDel">Delete</button>') +
     '<button class="btn line" onclick="closeSheet()">Cancel</button><button class="btn" id="tSave">Save</button></div>' +
-    '<div class="note">Dated to-dos also show on the family Google Calendar.</div>' +
+    '<div class="note">Dated to-dos also show on the family Google Calendar. A repeating to-do adds the next one when you check it off.</div>' +
     (isNew ? '' : '<div class="note">Added by ' + esc(firstName(t.createdBy)) + (t.done && t.doneBy ? '. Completed by ' + esc(firstName(t.doneBy)) + '.' : '.') + '</div>' + commentsBlock()));
   $('tWho').querySelectorAll('button').forEach(function (b) {
     b.onclick = function () { var e = b.getAttribute('data-email'), i = sel.indexOf(e); if (i >= 0) sel.splice(i, 1); else sel.push(e); b.setAttribute('aria-pressed', i < 0); };
   });
   mentionize($('tNotes')); mentionize($('tTitle'));
-  var prev = isNew ? null : { id: t.id, title: t.title, notes: t.notes, list: t.list, assignees: t.assignees.slice(), due: t.due, time: t.time };
+  var prev = isNew ? null : { id: t.id, title: t.title, notes: t.notes, list: t.list, assignees: t.assignees.slice(), due: t.due, time: t.time, repeat: t.repeat || '' };
   $('tSave').onclick = function () {
     var btn = this; btn.disabled = true;
     call('saveTodo', { id: t.id || '', title: $('tTitle').value, notes: $('tNotes').value, list: $('tNewList').value.trim() || $('tList').value,
-      assignees: sel, due: $('tDue').value, time: $('tTime').value })
+      assignees: sel, due: $('tDue').value, time: $('tTime').value, repeat: $('tRepeat').value })
       .then(function (saved) {
         replaceTodo(saved); closeSheet(); refreshEvents();
         toast(isNew ? 'Added.' : 'Saved.', { label: 'Undo', run: function () {
@@ -1229,9 +1261,58 @@ var _renderSettings;
 function renderSettingsSite() {
   _renderSettings();
   var c = document.createElement('section'); c.className = 'card'; c.setAttribute('aria-label', 'This device');
-  c.innerHTML = '<div class="card-head plain">' + ic('home') + '<h2>This device</h2></div><div class="card-body"><div class="note" style="margin-bottom:10px">Signed in as ' + esc(S.boot.me.email) + '.</div><button class="btn" onclick="signOutHere()">Sign out on this device</button></div>';
+  c.innerHTML = '<div class="card-head plain">' + ic('home') + '<h2>This device</h2></div><div class="card-body" style="padding:0">' +
+    '<div class="set switchrow"><div><div class="t">Phone alerts</div><div class="d" id="hsPushNote">Checking...</div></div>' +
+    '<button type="button" class="switch" role="switch" id="hsPushSw" aria-label="Phone alerts" aria-checked="false" disabled></button></div>' +
+    '<div class="set"><div class="note" style="margin-bottom:10px">Signed in as ' + esc(S.boot.me.email) + '.</div><button class="btn" onclick="signOutHere()">Sign out on this device</button></div></div>';
   $('view').appendChild(c);
+  hsPushShow();
 }
+/* ---------- phone alerts (tags, assignments, comment replies, due dates) ---------- */
+function hsIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function hsInstalled() { return !!(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); }
+function hsCanPush() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function hsReg() { return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }); }
+function hsB64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+function hsPushShow() {
+  var swb = $('hsPushSw'), note = $('hsPushNote'); if (!swb) return;
+  var say = function (msg, on, enabled) { note.textContent = msg; swb.setAttribute('aria-checked', !!on); swb.disabled = !enabled; };
+  if (hsIos() && !hsInstalled()) return say('On iPhone, add Homestead to your Home Screen first: tap Share, then Add to Home Screen, and open it from there.', false, false);
+  if (!hsCanPush() || !S.boot.pushKey) return say('This browser can\'t get alerts from Homestead.', false, false);
+  if (Notification.permission === 'denied') return say('Alerts are blocked for Homestead. You can allow them in this device\'s settings.', false, false);
+  hsReg().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+    say(sub ? 'On. You\'ll get tags, assignments, comment replies and due dates here.' : 'Get tags, assignments, comment replies and due dates on this device.', !!sub, true);
+    swb.onclick = function () { swb.disabled = true; (sub ? hsPushOff() : hsPushOn()).then(hsPushShow, function (e) { fail(e); hsPushShow(); }); };
+  }).catch(function () { say('This browser can\'t get alerts from Homestead.', false, false); });
+}
+function hsPushOn() {
+  return Notification.requestPermission().then(function (p) {
+    if (p !== 'granted') throw new Error('Alerts weren\'t allowed, so nothing changed.');
+    return hsReg();
+  }).then(function (reg) {
+    hsMirror();
+    return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: hsB64(S.boot.pushKey) });
+  }).then(function (sub) { return call('savePush', sub.toJSON()); }).then(function () { toast('Phone alerts are on.'); });
+}
+function hsPushOff(quiet) {
+  if (!hsCanPush()) return Promise.resolve();
+  return navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; }).then(function (sub) {
+    if (!sub) return;
+    var ep = sub.endpoint;
+    return sub.unsubscribe().then(function () { return hsKey() ? call('removePush', ep).catch(function () {}) : null; });
+  }).then(function () { if (!quiet) toast('Phone alerts are off on this device.'); });
+}
+function hsOpenPending() {
+  var m = /[#&]open=([^&]+)/.exec(location.hash || ''); if (!m) return;
+  if (!S.boot) { setTimeout(hsOpenPending, 400); return; }
+  history.replaceState(null, '', location.pathname + location.search);
+  openLink(decodeURIComponent(m[1]));
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.open && S.boot) openLink(e.data.open); });
+  if (hsKey()) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {});
+}
+setTimeout(hsOpenPending, 0);
 function renderSettings() {
   var p = S.prefs, owner = S.boot.me.email === S.boot.owner;
   $('view').innerHTML = '<div class="page-head"><h1>Settings</h1></div>' +
@@ -1290,6 +1371,15 @@ $('more').onclick = function () {
     '<button class="menu-item" onclick="closeSheet();refresh()">' + ic('refresh') + 'Refresh</button>');
 };
 function seenMentions() { S.boot.mentions.forEach(function (m) { m.unseen = false; }); closeSheet(); render(); call('markMentionsSeen').catch(fail); }
+/** Opens what an alert or link points to, like "todo:abc". Waits a moment for fresh data if needed. */
+function openLink(link, tries) {
+  var m = /^(todo|page|file|event):(.+)$/.exec(String(link || '')); if (!m) return;
+  var type = m[1], id = m[2]; tries = tries || 0;
+  if (type === 'todo') { var t = todoById(id); if (t) return todoSheet(t); if (tries < 20) return setTimeout(function () { openLink(link, tries + 1); }, 500); go('tasks'); return toast('That to-do is done or gone.'); }
+  if (type === 'page') return openPage(id);
+  if (type === 'file') return fileSheet({ id: id, name: 'Doc', url: 'https://drive.google.com/open?id=' + encodeURIComponent(id), note: '' });
+  var e = eventById(id); if (e) return eventView(e); go('schedule');
+}
 function openMention(i) {
   var m = S.boot.mentions[i]; m.unseen = false; render();
   if (m.itemType === 'todo') { var t = todoById(m.itemId); if (t) return todoSheet(t); closeSheet(); return toast('That to-do is done or gone.'); }
