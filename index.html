@@ -606,34 +606,46 @@ function renderHome() {
   var files = homeDocs();
   var evs = upcoming(14).slice(0, 4);
   var myList = myTodos().slice(0, 6);
-  var pane = S.homePane || 0;
+  var pane = S.homePane === undefined ? 1 : S.homePane; // 0 My To-Dos, 1 Priority (opens here), 2 Docs
+  var add = '<button class="btn soft" style="flex:1" onclick="todoSheet(null, \'Priority\')">' + ic('plus') + 'Add Task</button>';
   $('view').innerHTML =
     '<div class="hello"><h1>' + (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', ' + esc(S.boot.me.name) + '</h1><p>Here\'s what\'s happening at home.</p></div>' +
-    '<div class="slide-tabs" role="tablist" aria-label="To Do or Docs">' +
-      '<button role="tab" id="tabTodo" aria-controls="paneTodo" aria-selected="' + (pane === 0) + '" onclick="slideTo(0)">To Do</button>' +
-      '<button role="tab" id="tabDocs" aria-controls="paneDocs" aria-selected="' + (pane === 1) + '" onclick="slideTo(1)">Docs</button></div>' +
+    '<div class="slide-tabs" role="tablist" aria-label="My To-Dos, Priority or Docs">' +
+      '<button role="tab" id="tabMine" aria-controls="paneMine" aria-selected="' + (pane === 0) + '" onclick="slideTo(0)">My To-Dos</button>' +
+      '<button role="tab" id="tabPri" aria-controls="panePri" aria-selected="' + (pane === 1) + '" onclick="slideTo(1)">Priority</button>' +
+      '<button role="tab" id="tabDocs" aria-controls="paneDocs" aria-selected="' + (pane === 2) + '" onclick="slideTo(2)">Docs</button></div>' +
     '<div class="slider" id="slider">' +
-      '<section class="card compact slide" id="paneTodo" role="tabpanel" aria-label="To Do">' +
+      '<section class="card compact slide" id="paneMine" role="tabpanel" aria-label="My To-Dos">' +
+        '<div class="card-body">' + (myList.length ? myList.map(function (t) { return taskRow(t, 'mine'); }).join('') : '<div class="empty">Nothing assigned to you or tagged with your name.</div>') + '</div>' +
+        '<div class="card-foot" style="display:flex;gap:8px">' + add +
+        '<button class="btn line" style="flex:1" onclick="S.filter.list=\'all\';S.filter.who=S.boot.me.email;go(\'tasks\')">All Mine</button></div></section>' +
+      '<section class="card compact slide" id="panePri" role="tabpanel" aria-label="Priority">' +
         '<div class="card-body">' + (top.length ? top.map(function (t) { return taskRow(t, true); }).join('') : '<div class="empty">Nothing on the Priority list right now.</div>') + '</div>' +
-        '<div class="card-foot" style="display:flex;gap:8px"><button class="btn soft" style="flex:1" onclick="todoSheet(null, \'Priority\')">' + ic('plus') + 'Add Task</button>' +
-        '<button class="btn line" style="flex:1" onclick="S.filter.list=\'Priority\';go(\'tasks\')">All To-Dos</button></div></section>' +
+        '<div class="card-foot" style="display:flex;gap:8px">' + add +
+        '<button class="btn line" style="flex:1" onclick="S.filter.list=\'Priority\';S.filter.who=null;go(\'tasks\')">All Priority</button></div></section>' +
       '<section class="card compact slide" id="paneDocs" role="tabpanel" aria-label="Docs">' +
         '<div class="card-body">' + (files.length ? files.map(homeFileRow).join('') : '<div class="empty">Your household documents will live here.</div>') + '</div>' +
         '<div class="card-foot"><button class="btn soft wide" onclick="go(\'files\')">' + ic('folderPlus') + 'Browse Docs</button></div></section>' +
-    '</div><div class="dots" aria-hidden="true"><span class="' + (pane === 0 ? 'on' : '') + '"></span><span class="' + (pane === 1 ? 'on' : '') + '"></span></div>' +
+    '</div><div class="dots" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<span class="' + (pane === i ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
     '<div class="grid">' +
-      '<section class="card full compact" aria-label="My To-Dos">' + cardHead('tasks', 'My To-Dos', "S.filter.list='all';S.filter.who=S.boot.me.email;go('tasks')") +
-        '<div class="card-body">' + (myList.length ? myList.map(function (t) { return taskRow(t, 'mine'); }).join('') : '<div class="empty">Nothing assigned to you or tagged with your name.</div>') + '</div></section>' +
       '<section class="card full" aria-label="Schedule">' + cardHead('calendar', 'Schedule', "go('schedule')") +
         '<div class="card-body">' + (evs.length ? evs.map(eventRow).join('') : '<div class="empty">A little breathing room. Nothing scheduled yet.</div>') + '</div>' +
         '<svg class="land" viewBox="0 0 420 170" aria-hidden="true"><use href="#landscape"/></svg></section>' +
     '</div>';
   var sl = $('slider');
-  if (pane) { sl.style.scrollBehavior = 'auto'; sl.scrollLeft = sl.clientWidth * pane; sl.style.scrollBehavior = ''; }
+  S.homePane = pane;
+  sl.style.scrollBehavior = 'auto'; sl.scrollLeft = paneLeft(pane); sl.style.scrollBehavior = '';
   sl.addEventListener('scroll', function () {
     clearTimeout(sl._t);
-    sl._t = setTimeout(function () { var i = sl.clientWidth ? Math.round(sl.scrollLeft / sl.clientWidth) : 0; if (i !== S.homePane) markPane(i); }, 60);
+    sl._t = setTimeout(function () { var i = paneAt(); if (i !== S.homePane) markPane(i); }, 60);
   });
+}
+function paneLeft(i) { var sl = $('slider'), p = sl && sl.children[i]; return p ? p.offsetLeft - sl.firstElementChild.offsetLeft : 0; }
+function paneAt() {
+  var sl = $('slider'); if (!sl || !sl.clientWidth) return S.homePane || 0;
+  var best = 0, d = Infinity;
+  for (var i = 0; i < sl.children.length; i++) { var x = Math.abs(paneLeft(i) - sl.scrollLeft); if (x < d) { d = x; best = i; } }
+  return best;
 }
 /** To-dos assigned to you or tagging you (@name or @everyone), soonest due first; undated last. */
 function myTodos() {
@@ -650,10 +662,10 @@ function myTodos() {
 }
 function markPane(i) {
   S.homePane = i;
-  if ($('tabTodo')) { $('tabTodo').setAttribute('aria-selected', i === 0); $('tabDocs').setAttribute('aria-selected', i === 1); }
+  ['tabMine', 'tabPri', 'tabDocs'].forEach(function (id, j) { if ($(id)) $(id).setAttribute('aria-selected', i === j); });
   document.querySelectorAll('.dots span').forEach(function (d, j) { d.classList.toggle('on', j === i); });
 }
-function slideTo(i) { var sl = $('slider'); markPane(i); if (sl) sl.scrollLeft = sl.clientWidth * i; }
+function slideTo(i) { var sl = $('slider'); markPane(i); if (sl) sl.scrollLeft = paneLeft(i); }
 /** Docs on Home: the folder as it is, or (in Settings) starred ones first. */
 function homeDocs() {
   var list = S.boot.files ? S.boot.files.files.slice() : [];
@@ -1264,9 +1276,12 @@ function renderSettingsSite() {
   c.innerHTML = '<div class="card-head plain">' + ic('home') + '<h2>This device</h2></div><div class="card-body" style="padding:0">' +
     '<div class="set switchrow"><div><div class="t">Phone alerts</div><div class="d" id="hsPushNote">Checking...</div></div>' +
     '<button type="button" class="switch" role="switch" id="hsPushSw" aria-label="Phone alerts" aria-checked="false" disabled></button></div>' +
+    '<div class="set"><div class="t">Home Screen widget</div><div class="d">Shows one to-do list on your iPhone\'s Home Screen, through the free Scriptable app. ' +
+      '<a href="#" onclick="hsWidgetHelp();return false">How to set it up</a></div>' +
+      '<button class="btn soft" id="hsWidgetBtn" style="margin-top:8px" disabled onclick="hsWidgetCopy()">Copy widget script</button></div>' +
     '<div class="set"><div class="note" style="margin-bottom:10px">Signed in as ' + esc(S.boot.me.email) + '.</div><button class="btn" onclick="signOutHere()">Sign out on this device</button></div></div>';
   $('view').appendChild(c);
-  hsPushShow();
+  hsPushShow(); hsWidgetPrep();
 }
 /* ---------- phone alerts (tags, assignments, comment replies, due dates) ---------- */
 function hsIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -1313,6 +1328,36 @@ if ('serviceWorker' in navigator) {
   if (hsKey()) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }).catch(function () {});
 }
 setTimeout(hsOpenPending, 0);
+/* ---------- Home Screen widget (Scriptable) ---------- */
+var HS_WIDGET = "// Homestead widget for Scriptable (iPhone). Made for __NAME__ on __DATE__.\n// To pick the list: long-press the widget, tap Edit Widget, and type it under Parameter:\n//   Mine  (to-dos assigned to you or tagging you, the default)\n//   Priority, Chores, or any other list's name\n//   All   (every open to-do)\n// This key only reads to-do lists. To turn it off, sign out everywhere in Homestead.\nconst KEY = \"__KEY__\";\nconst API = \"__API__\";\nconst SITE = \"__SITE__\";\n\nconst want = String(args.widgetParameter || \"Mine\").trim();\nconst size = config.widgetFamily || \"large\";\nconst max = { small: 4, medium: 4, large: 11, extraLarge: 11 }[size] || 6;\n\nconst bg = Color.dynamic(new Color(\"#F7F0E3\"), new Color(\"#141C1B\"));\nconst ink = Color.dynamic(new Color(\"#1B211E\"), new Color(\"#EEF0E8\"));\nconst soft = Color.dynamic(new Color(\"#596159\"), new Color(\"#A9B3A6\"));\nconst green = Color.dynamic(new Color(\"#203B2D\"), new Color(\"#9CC9A9\"));\nconst late = Color.dynamic(new Color(\"#B5413A\"), new Color(\"#F0928A\"));\n\nfunction dayLabel(d, today) {\n  if (!d) return \"\";\n  const a = new Date(d + \"T12:00:00\"), b = new Date(today + \"T12:00:00\");\n  const diff = Math.round((a - b) / 864e5);\n  if (diff < 0) return \"Late\";\n  if (diff === 0) return \"Today\";\n  if (diff === 1) return \"Tomorrow\";\n  if (diff < 7) return a.toLocaleDateString(\"en-US\", { weekday: \"short\" });\n  return a.toLocaleDateString(\"en-US\", { month: \"short\", day: \"numeric\" });\n}\nfunction timeLabel(tm) {\n  if (!tm) return \"\";\n  const [h, m] = tm.split(\":\").map(Number);\n  return \" \" + ((h % 12) || 12) + (m ? \":\" + String(m).padStart(2, \"0\") : \"\") + (h < 12 ? \"a\" : \"p\");\n}\n\nlet data = null, problem = \"\";\ntry {\n  const r = new Request(API);\n  r.method = \"POST\";\n  r.headers = { \"Content-Type\": \"text/plain;charset=utf-8\" };\n  r.body = JSON.stringify({ fn: \"widgetList\", args: [want], k: KEY });\n  const j = await r.loadJSON();\n  if (j && j.ok) data = j.result;\n  else problem = j && j.signIn ? \"This widget's key stopped working. Copy a new one from Homestead's Settings.\" : (j && j.error) || \"Homestead didn't answer.\";\n} catch (e) { problem = \"Can't reach Homestead right now.\"; }\n\nconst w = new ListWidget();\nw.backgroundColor = bg;\nw.setPadding(14, 14, 12, 14);\nw.url = SITE;\nw.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);\n\nconst head = w.addStack(); head.centerAlignContent();\nconst t = head.addText(data ? data.title : \"Homestead\");\nt.font = Font.boldSystemFont(size === \"small\" ? 14 : 16); t.textColor = green; t.lineLimit = 1;\nhead.addSpacer();\nif (data && size !== \"small\") { const c = head.addText(String(data.count)); c.font = Font.mediumSystemFont(13); c.textColor = soft; }\nw.addSpacer(8);\n\nif (problem) {\n  const p = w.addText(problem); p.font = Font.systemFont(13); p.textColor = soft;\n} else if (!data.known) {\n  const p = w.addText('No list called \"' + want + '\". Try Mine, All, or ' + data.lists.slice(0, 3).join(\", \") + \".\"); p.font = Font.systemFont(13); p.textColor = soft;\n} else if (!data.items.length) {\n  const p = w.addText(\"All clear. Nothing to do here.\"); p.font = Font.systemFont(13); p.textColor = soft;\n} else {\n  data.items.slice(0, max).forEach((it, i) => {\n    if (i) w.addSpacer(size === \"small\" ? 4 : 6);\n    const row = w.addStack(); row.centerAlignContent(); row.url = SITE + \"#open=\" + encodeURIComponent(\"todo:\" + it.id);\n    const box = row.addText(\"\u25cb \"); box.font = Font.systemFont(13); box.textColor = soft;\n    const name = row.addText(it.t + (it.r ? \" \u21bb\" : \"\")); name.font = Font.systemFont(size === \"small\" ? 12 : 13); name.textColor = ink; name.lineLimit = 1;\n    row.addSpacer();\n    const dl = dayLabel(it.d, data.today);\n    if (dl) {\n      const when = row.addText(\" \" + dl + (size === \"small\" ? \"\" : timeLabel(it.tm)));\n      when.font = Font.mediumSystemFont(11); when.textColor = dl === \"Late\" ? late : soft; when.lineLimit = 1;\n    }\n  });\n  const more = data.count - Math.min(max, data.items.length);\n  if (more > 0 && size !== \"small\") { w.addSpacer(6); const m = w.addText(\"+\" + more + \" more\"); m.font = Font.systemFont(11); m.textColor = soft; }\n}\nw.addSpacer();\n\nif (config.runsInWidget) Script.setWidget(w); else await w.presentLarge();\nScript.complete();\n";
+function hsWidgetPrep() {
+  if (S.widgetKey) { if ($('hsWidgetBtn')) $('hsWidgetBtn').disabled = false; return; }
+  call('widgetKey').then(function (k) { S.widgetKey = k; if ($('hsWidgetBtn')) $('hsWidgetBtn').disabled = false; }).catch(function () {});
+}
+function hsWidgetScript() {
+  return HS_WIDGET.replace('__KEY__', S.widgetKey).replace('__API__', HS.api).replace(/__SITE__/g, HS.site)
+    .replace('__NAME__', S.boot.me.name).replace('__DATE__', new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
+}
+function hsWidgetCopy() {
+  if (!S.widgetKey) return;
+  var text = hsWidgetScript(), done = function () { toast('Widget script copied. Paste it into a new script in Scriptable.'); };
+  var fallback = function () {
+    openSheet('<h3>Widget script</h3><div class="note">Select all of this and copy it.</div><textarea id="hsWidgetText" style="width:100%;height:220px;font:12px ui-monospace,monospace" readonly></textarea>');
+    $('hsWidgetText').value = text; $('hsWidgetText').focus(); $('hsWidgetText').select();
+  };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback(); } catch (e) { fallback(); }
+}
+function hsWidgetHelp() {
+  openSheet('<h3>Home Screen widget</h3>' +
+    '<ol style="padding-left:20px;line-height:1.6">' +
+    '<li>Get the free <b>Scriptable</b> app from the App Store.</li>' +
+    '<li>Here in Settings, tap <b>Copy widget script</b>.</li>' +
+    '<li>In Scriptable, tap <b>+</b>, paste, and name it Homestead.</li>' +
+    '<li>On your Home Screen, press and hold, tap <b>Edit</b>, then <b>Add Widget</b>, pick <b>Scriptable</b> and a size.</li>' +
+    '<li>Press and hold the new widget, tap <b>Edit Widget</b>, and set <b>Script</b> to Homestead.</li>' +
+    '<li>Under <b>Parameter</b>, type the list to show: <b>Mine</b>, <b>Priority</b>, <b>All</b>, or any list\'s name.</li></ol>' +
+    '<div class="note">The script holds a key that can only read to-do lists. Signing out everywhere turns it off.</div>');
+}
 function renderSettings() {
   var p = S.prefs, owner = S.boot.me.email === S.boot.owner;
   $('view').innerHTML = '<div class="page-head"><h1>Settings</h1></div>' +
