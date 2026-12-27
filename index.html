@@ -435,23 +435,55 @@ function post_(body) {
 function call(fn) {
   var args = Array.prototype.slice.call(arguments, 1);
   if (!hsKey()) { showSignIn(); return Promise.reject(new Error('Please sign in.')); }
-  return post_({ fn: fn, args: args, k: hsKey() }).then(function (r) {
-    if (r.signIn) { hsSetKey(''); try { localStorage.removeItem('homestead-boot'); } catch (e) {} S.boot = null; showSignIn(); throw new Error(r.error || 'Please sign in again.'); }
+  var key = hsKey();
+  var once = function () { return post_({ fn: fn, args: args, k: key }); };
+  return once().then(function (r) {
+    // A refused key gets one more try a moment later before this device signs out.
+    if (r.signIn) return new Promise(function (res) { setTimeout(res, 1500); }).then(once);
+    return r;
+  }).then(function (r) {
+    if (r.signIn) {
+      if (hsKey() !== key) throw new Error('Signed in again. Try that once more.');
+      hsSetKey(''); hsMirror(); try { localStorage.removeItem('homestead-boot'); } catch (e) {} S.boot = null; showSignIn(r.error || 'Please sign in again.'); throw new Error(r.error || 'Please sign in again.'); }
     if (!r.ok) throw new Error(r.error || 'Something went wrong. Try again.');
     return r.result;
   });
 }
+var hsPoll = null;
+function hsNonce() {
+  var n = ''; try { n = sessionStorage.getItem('homestead-nonce') || ''; } catch (e) {}
+  if (!n) { var a = new Uint8Array(18); crypto.getRandomValues(a); n = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); try { sessionStorage.setItem('homestead-nonce', n); } catch (e) {} }
+  return n;
+}
+function hsMatch(n) {
+  if (!window.crypto || !crypto.subtle) return Promise.resolve('');
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(n)).then(function (h) { var b = new Uint8Array(h); return ('000' + (((b[0] << 8) | b[1]) % 10000)).slice(-4); });
+}
+function hsWatchSignIn(n) {
+  clearInterval(hsPoll); var started = Date.now();
+  hsPoll = setInterval(function () {
+    if (hsKey() || !$('hsGoogle') || Date.now() - started > 11 * 60000) { clearInterval(hsPoll); return; }
+    if (document.hidden) return;
+    post_({ fn: 'redeemNonce', args: [n] }).then(function (r) {
+      if (r && r.ok && r.result && r.result.k) { clearInterval(hsPoll); try { sessionStorage.removeItem('homestead-nonce'); } catch (e) {} hsSetKey(r.result.k); hsMirror(); load(); }
+    }).catch(function () {});
+  }, 3000);
+}
 function showSignIn(msg) {
-  var loginUrl = HS.login + '?homesteadLogin=1&r=' + encodeURIComponent(HS.site);
+  var nonce = hsNonce();
+  var loginUrl = HS.login + '?homesteadLogin=1&r=' + encodeURIComponent(HS.site) + '&n=' + encodeURIComponent(nonce);
   $('view').innerHTML = '<section class="card signin"><div class="card-body">' +
     '<svg class="emb" aria-hidden="true"><use href="#emblem"/></svg><h1 style="margin:4px 0 6px">Welcome to Homestead</h1>' +
     '<div class="note" style="margin-bottom:14px">Sign in with the Google account your family uses for Homestead.</div>' +
     '<a class="btn" id="hsGoogle" href="' + esc(loginUrl) + '">Sign in with Google</a>' +
+    '<div class="note" id="hsMatch" style="margin-top:10px"></div>' +
     '<div class="note" style="margin:22px 0 8px">Added Homestead to your home screen? The sign-in page shows a 6-digit code. Type it here.</div>' +
     '<input id="hsCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">' +
     '<button class="btn line" id="hsCodeGo">Use code</button>' +
     (msg ? '<div class="note" role="alert" style="margin-top:10px">' + esc(msg) + '</div>' : '') +
     '</div></section>';
+  hsMatch(nonce).then(function (m) { if (m && $('hsMatch')) $('hsMatch').textContent = 'The sign-in page will show ' + m + '. Then come back here and Homestead signs you in by itself.'; });
+  hsWatchSignIn(nonce);
   $('hsCodeGo').onclick = function () {
     var c = String($('hsCode').value || '').replace(/\D/g, '');
     if (c.length !== 6) { toast('The code has 6 numbers.'); return; }
